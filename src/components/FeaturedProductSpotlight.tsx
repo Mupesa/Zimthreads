@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from "react"
 import { useStore } from "@/store/StoreContext"
-import { Product, FeaturedDropBanner } from "@/store/seedData"
+import { Product, FeaturedDropBanner, defaultShowcaseItems } from "@/store/seedData"
 
 interface FeaturedProductSpotlightProps {
   banner?: FeaturedDropBanner
@@ -14,40 +14,56 @@ export default function FeaturedProductSpotlight({
   // Use banner from props or fall back to store settings
   const activeBanner = banner || settings?.featuredDrop
 
-  // If explicitly disabled in admin settings, do not render
-  if (activeBanner && activeBanner.enabled === false) {
-    return null
-  }
-
   // Active drop product state (allows switching between flagship drops)
   const [selectedDropId, setSelectedDropId] = useState<string | null>(null)
 
-  // Resolve target product:
-  // 1. Explicit drop chosen by user via showcase switcher
-  // 2. Specified productId in activeBanner
-  // 3. Default to Shona Republic flagship
-  // 4. Fallback to LLICYLAND or 'prod-zim-02'
-  const targetProduct = useMemo<Product | undefined>(() => {
+  // Derive configured showcase list with fallback to defaultShowcaseItems
+  const showcaseList =
+    Array.isArray(activeBanner?.showcaseItems) &&
+    activeBanner.showcaseItems.length > 0
+      ? activeBanner.showcaseItems
+      : defaultShowcaseItems
+
+  // Filter visible items: not marked hidden AND product exists in catalog (not hidden)
+  const visibleShowcaseItems = useMemo(() => {
+    return showcaseList.filter((item) => {
+      if (item.hidden) return false
+      return products.some((p) => p.id === item.productId && !p.hidden)
+    })
+  }, [showcaseList, products])
+
+  // Resolve active showcase item
+  const activeShowcaseItem = useMemo(() => {
     if (selectedDropId) {
-      const chosen = products.find((p) => p.id === selectedDropId)
-      if (chosen) return chosen
+      const match = visibleShowcaseItems.find(
+        (i) => i.productId === selectedDropId,
+      )
+      if (match) return match
     }
     if (activeBanner?.productId) {
-      const found = products.find((p) => p.id === activeBanner.productId)
-      if (found) return found
+      const match = visibleShowcaseItems.find(
+        (i) => i.productId === activeBanner.productId,
+      )
+      if (match) return match
     }
-    const shonaDefault = products.find((p) => p.id === "prod-shona-white")
-    if (shonaDefault) return shonaDefault
+    const defaultItem = visibleShowcaseItems.find((i) => i.isDefault)
+    if (defaultItem) return defaultItem
 
-    const defaultFlagship =
-      products.find((p) => p.id === "prod-5") ||
-      products.find((p) => p.id === "prod-zim-02")
-    if (defaultFlagship) return defaultFlagship
+    return visibleShowcaseItems[0]
+  }, [visibleShowcaseItems, selectedDropId, activeBanner?.productId])
 
-    return products.find((p) => p.featured && !p.hidden) || products[0]
-  }, [products, selectedDropId, activeBanner?.productId])
+  // Resolve target product
+  const targetProduct = useMemo<Product | undefined>(() => {
+    if (!activeShowcaseItem) return undefined
+    return products.find((p) => p.id === activeShowcaseItem.productId)
+  }, [products, activeShowcaseItem])
 
-  if (!targetProduct) {
+  // Return null immediately if explicitly disabled or no visible showcase items
+  if (
+    activeBanner?.enabled === false ||
+    visibleShowcaseItems.length === 0 ||
+    !targetProduct
+  ) {
     return null
   }
 
@@ -284,19 +300,24 @@ export default function FeaturedProductSpotlight({
   const shonaColor =
     targetProduct?.id === "prod-shona-black" ? "black" : "white"
 
-  // Overrides from admin banner if present
-  const displayTitle = isShona
-    ? 'THE "SHONA REPUBLIC" BOXY TEE'
-    : activeBanner?.title || targetProduct.name
-  const displayBadge = isShona
-    ? "NEW DROP · HERITAGE ATELIER"
-    : activeBanner?.badge ||
-      (targetProduct.isPreorder
+  // Overrides from admin banner or active showcase item if present
+  const displayTitle =
+    (activeBanner?.productId === targetProduct.id && activeBanner?.title) ||
+    (isShona ? 'THE "SHONA REPUBLIC" BOXY TEE' : targetProduct.name)
+  const displayBadge =
+    activeShowcaseItem?.badge ||
+    (activeBanner?.productId === targetProduct.id && activeBanner?.badge) ||
+    (isShona
+      ? "NEW DROP · HERITAGE ATELIER"
+      : targetProduct.isPreorder
         ? "PRE-ORDER · LIMITED DROP"
         : targetProduct.badge || "ATELIER SPOTLIGHT")
-  const displayDescription = isShona
-    ? "260 GSM heavyweight combed cotton boxy-fit graphic tee celebrating Great Zimbabwe stone architecture, conical tower, acacia landscape, and vibrant +263 national colors. Finished with custom Zimthread atelier collar tag."
-    : activeBanner?.description || targetProduct.description
+  const displayDescription =
+    (activeBanner?.productId === targetProduct.id &&
+      activeBanner?.description) ||
+    (isShona
+      ? "260 GSM heavyweight combed cotton boxy-fit graphic tee celebrating Great Zimbabwe stone architecture, conical tower, acacia landscape, and vibrant +263 national colors. Finished with custom Zimthread atelier collar tag."
+      : targetProduct.description)
 
   return (
     <section
@@ -315,54 +336,44 @@ export default function FeaturedProductSpotlight({
           </h2>
         </div>
 
-        {/* Flagship Drop Switcher Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-6 scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedDropId("prod-shona-white")
-              setActiveImageIdx(0)
-            }}
-            className={`px-3 sm:px-4 py-2 text-[10px] sm:text-xs font-mono font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer border flex items-center gap-1.5 ${
-              isShona
-                ? "bg-[#1a1a1a] text-white border-[#1a1a1a] shadow-xs"
-                : "bg-white text-[#6b7280] border-[#e5e1d8] hover:border-[#1a1a1a] hover:text-[#1a1a1a]"
-            }`}
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-[#86a84e] animate-pulse" />
-            <span>THE SHONA REPUBLIC (NEW DROP)</span>
-          </button>
+        {/* Flagship Drop Switcher Tabs (Rendered dynamically, hidden if <= 1 item) */}
+        {visibleShowcaseItems.length > 1 && (
+          <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-6 scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
+            {visibleShowcaseItems.map((item) => {
+              const itemProd = products.find((p) => p.id === item.productId)
+              const isSelected =
+                activeShowcaseItem?.productId === item.productId
+              const label =
+                item.tabLabel?.trim() || itemProd?.name || item.productId
 
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedDropId("prod-5")
-              setActiveImageIdx(0)
-            }}
-            className={`px-3 sm:px-4 py-2 text-[10px] sm:text-xs font-mono font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer border flex items-center gap-1.5 ${
-              targetProduct.id === "prod-5"
-                ? "bg-[#1a1a1a] text-white border-[#1a1a1a] shadow-xs"
-                : "bg-white text-[#6b7280] border-[#e5e1d8] hover:border-[#1a1a1a] hover:text-[#1a1a1a]"
-            }`}
-          >
-            <span>THE &quot;LLICYLAND&quot; BOXY TEE</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedDropId("prod-zim-02")
-              setActiveImageIdx(0)
-            }}
-            className={`px-3 sm:px-4 py-2 text-[10px] sm:text-xs font-mono font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer border flex items-center gap-1.5 ${
-              targetProduct.id === "prod-zim-02"
-                ? "bg-[#1a1a1a] text-white border-[#1a1a1a] shadow-xs"
-                : "bg-white text-[#6b7280] border-[#e5e1d8] hover:border-[#1a1a1a] hover:text-[#1a1a1a]"
-            }`}
-          >
-            <span>ZIMBABWE &apos;02 RETRO</span>
-          </button>
-        </div>
+              return (
+                <button
+                  key={item.productId}
+                  type="button"
+                  onClick={() => {
+                    setSelectedDropId(item.productId)
+                    setActiveImageIdx(0)
+                  }}
+                  className={`px-3 sm:px-4 py-2 text-[10px] sm:text-xs font-mono font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer border flex items-center gap-1.5 ${
+                    isSelected
+                      ? "bg-[#1a1a1a] text-white border-[#1a1a1a] shadow-xs"
+                      : "bg-white text-[#6b7280] border-[#e5e1d8] hover:border-[#1a1a1a] hover:text-[#1a1a1a]"
+                  }`}
+                >
+                  {isSelected && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#86a84e] animate-pulse" />
+                  )}
+                  <span>{label}</span>
+                  {item.badge && !isSelected && (
+                    <span className="text-[9px] px-1.5 py-0.5 bg-[#f4f2ec] text-[#6b7280] border border-[#e5e1d8] ml-1">
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        )}
 
         {/* 2-Column Split: Gallery on Left, Sticky Purchase Card on Right on Desktop */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-start">

@@ -47,7 +47,7 @@ export interface CollectiveCollection {
   previewImages: string[]
   productIds: string[]
   itemCount: number
-  priceRange: { min: number max: number }
+  priceRange: { min: number; max: number }
   badge: string
 }
 
@@ -133,6 +133,14 @@ export interface Inquiry {
   read: boolean
 }
 
+export interface FlagshipShowcaseItem {
+  productId: string
+  tabLabel?: string
+  badge?: string
+  hidden?: boolean
+  isDefault?: boolean
+}
+
 export interface FeaturedDropBanner {
   enabled: boolean
   badge: string
@@ -145,7 +153,32 @@ export interface FeaturedDropBanner {
   ctaText?: string
   secondaryCtaText?: string
   tag?: string
+  showcaseItems?: FlagshipShowcaseItem[]
 }
+
+export const defaultShowcaseItems: FlagshipShowcaseItem[] = [
+  {
+    productId: "prod-shona-white",
+    tabLabel: "THE SHONA REPUBLIC (NEW DROP)",
+    badge: "NEW DROP · HERITAGE ATELIER",
+    isDefault: true,
+    hidden: false,
+  },
+  {
+    productId: "prod-5",
+    tabLabel: 'THE "LLICYLAND" BOXY TEE',
+    badge: "ATELIER STREETWEAR",
+    isDefault: false,
+    hidden: false,
+  },
+  {
+    productId: "prod-zim-02",
+    tabLabel: "ZIMBABWE '02 RETRO",
+    badge: "HERITAGE EDITION",
+    isDefault: false,
+    hidden: false,
+  },
+]
 
 export interface StoreSettings {
   storeName: string
@@ -158,6 +191,8 @@ export interface StoreSettings {
   deliveryFee: number
   freeDeliveryThreshold: number
   featuredDrop?: FeaturedDropBanner
+  curatedRackName?: string
+  curatedRackTagline?: string
 }
 
 export const initialServices: Service[] = [
@@ -782,8 +817,310 @@ export const racingJacketsCollection: CollectiveCollection = {
   badge: "CAPSULE DROP · 14 EDITIONS",
 }
 
+export const curatedRackProducts: Product[] = [
+  {
+    id: "prod-rack-pierre-cardin-tee",
+    name: "Pierre Cardin Star Graphic Tee (Black)",
+    category: "Apparel",
+    collectionId: "curated-rack",
+    collectionName: "The Selects Rack",
+    price: 750,
+    stock: 3,
+    img: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999679/zimthreads/curated-rack/rcyly2uhhoipmxmr9nny.jpg",
+    images: [
+      "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999679/zimthreads/curated-rack/rcyly2uhhoipmxmr9nny.jpg",
+      "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999706/zimthreads/curated-rack/js3bhy2z2e9mxkrufnvz.jpg",
+    ],
+    views: [
+      {
+        label: "Front View",
+        url: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999679/zimthreads/curated-rack/rcyly2uhhoipmxmr9nny.jpg",
+      },
+      {
+        label: "Back View",
+        url: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999706/zimthreads/curated-rack/js3bhy2z2e9mxkrufnvz.jpg",
+      },
+    ],
+    alt: "Pierre Cardin Star Graphic Tee in Black",
+    badge: "CURATED SELECT",
+    tag: "Graphic Tees",
+    description:
+      "Black crewneck tee featuring a left-chest grey and neon-green star emblem with Pierre Cardin branding, paired with a bold full-back star and gothic typography print.",
+    sizes: ["S", "M", "L", "XL"],
+  },
+  {
+    id: "prod-rack-al-ayn-tee",
+    name: "AL-AYN Emblem Tee (Washed Slate Blue)",
+    category: "Apparel",
+    collectionId: "curated-rack",
+    collectionName: "The Selects Rack",
+    price: 700,
+    stock: 3,
+    img: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999692/zimthreads/curated-rack/p1h0yxgxkaddp76ysd8m.jpg",
+    images: [
+      "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999692/zimthreads/curated-rack/p1h0yxgxkaddp76ysd8m.jpg",
+      "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999710/zimthreads/curated-rack/tvokkezv6jmwpmxjymcc.jpg",
+    ],
+    views: [
+      {
+        label: "Front View",
+        url: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999692/zimthreads/curated-rack/p1h0yxgxkaddp76ysd8m.jpg",
+      },
+      {
+        label: "Back View",
+        url: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999710/zimthreads/curated-rack/tvokkezv6jmwpmxjymcc.jpg",
+      },
+    ],
+    alt: "AL-AYN Washed Slate Blue Crewneck Tee",
+    badge: "VINTAGE WASH",
+    tag: "Acid-Wash",
+    description:
+      "Washed slate-blue heavyweight crewneck tee with crisp white AL-AYN sunburst chest emblem and matching sleeve-cuff insignia.",
+    sizes: ["S", "M", "L", "XL"],
+  },
+  {
+    id: "prod-rack-orlando-magic-tee",
+    name: "Orlando Magic Vintage Basketball Tee (Washed Burgundy)",
+    category: "Apparel",
+    collectionId: "curated-rack",
+    collectionName: "The Selects Rack",
+    price: 750,
+    stock: 3,
+    img: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999690/zimthreads/curated-rack/iafjc3dnkmdidpgbg8dk.jpg",
+    images: [
+      "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999690/zimthreads/curated-rack/iafjc3dnkmdidpgbg8dk.jpg",
+      "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999695/zimthreads/curated-rack/qqrcpxzsuejfse6goqhy.jpg",
+    ],
+    views: [
+      {
+        label: "Front View",
+        url: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999690/zimthreads/curated-rack/iafjc3dnkmdidpgbg8dk.jpg",
+      },
+      {
+        label: "Back View",
+        url: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999695/zimthreads/curated-rack/qqrcpxzsuejfse6goqhy.jpg",
+      },
+    ],
+    alt: "Orlando Magic Washed Burgundy Basketball Tee",
+    badge: "VINTAGE WASH",
+    tag: "Graphic Tees",
+    description:
+      "Washed burgundy-plum crewneck tee featuring a centered silver Orlando Magic basketball comet crest across the chest.",
+    sizes: ["S", "M", "L", "XL"],
+  },
+  {
+    id: "prod-rack-acid-utility-pocket-tee",
+    name: "Charcoal Acid-Wash Utility Pocket Tee",
+    category: "Apparel",
+    collectionId: "curated-rack",
+    collectionName: "The Selects Rack",
+    price: 750,
+    stock: 3,
+    img: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999694/zimthreads/curated-rack/u7gqwyxdevauhvzpt930.jpg",
+    images: [
+      "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999694/zimthreads/curated-rack/u7gqwyxdevauhvzpt930.jpg",
+      "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999701/zimthreads/curated-rack/szvq255zhtss0p9r1hyq.jpg",
+    ],
+    views: [
+      {
+        label: "Front View",
+        url: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999694/zimthreads/curated-rack/u7gqwyxdevauhvzpt930.jpg",
+      },
+      {
+        label: "Back View",
+        url: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999701/zimthreads/curated-rack/szvq255zhtss0p9r1hyq.jpg",
+      },
+    ],
+    alt: "Charcoal Acid-Wash Utility Pocket Tee",
+    badge: "ACID WASH",
+    tag: "Acid-Wash",
+    description:
+      "Charcoal black acid-wash tee detailed with a snap-flap chest utility pocket and rectangular woven patch.",
+    sizes: ["S", "M", "L", "XL"],
+  },
+  {
+    id: "prod-rack-reup-1917-tee",
+    name: 'RE-UP "Established 1917" Distressed Script Tee (Black)',
+    category: "Apparel",
+    collectionId: "curated-rack",
+    collectionName: "The Selects Rack",
+    price: 700,
+    stock: 3,
+    img: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999676/zimthreads/curated-rack/bwkzprm5uexxagnzduhh.jpg",
+    images: [
+      "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999676/zimthreads/curated-rack/bwkzprm5uexxagnzduhh.jpg",
+      "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999697/zimthreads/curated-rack/xmiswt4wq09kxnpj34l4.jpg",
+    ],
+    views: [
+      {
+        label: "Front View",
+        url: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999676/zimthreads/curated-rack/bwkzprm5uexxagnzduhh.jpg",
+      },
+      {
+        label: "Back View",
+        url: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999697/zimthreads/curated-rack/xmiswt4wq09kxnpj34l4.jpg",
+      },
+    ],
+    alt: "RE-UP Established 1917 Distressed Script Tee in Black",
+    badge: "STREETWEAR",
+    tag: "Graphic Tees",
+    description:
+      "Black graphic crewneck tee with distressed crimson graffiti script, white 'ESTABLISHED 1917' chest hit, and RE-UP inner collar tape.",
+    sizes: ["S", "M", "L", "XL"],
+  },
+  {
+    id: "prod-rack-wonka-collage-tee",
+    name: "Wonka Multi-Panel Graphic Tee (Black)",
+    category: "Apparel",
+    collectionId: "curated-rack",
+    collectionName: "The Selects Rack",
+    price: 750,
+    stock: 3,
+    img: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999682/zimthreads/curated-rack/wlyysyvozvgumfzowhso.jpg",
+    images: [
+      "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999682/zimthreads/curated-rack/wlyysyvozvgumfzowhso.jpg",
+      "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999702/zimthreads/curated-rack/yaqqqit4nc5g4hqm8j2l.jpg",
+    ],
+    views: [
+      {
+        label: "Front View",
+        url: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999682/zimthreads/curated-rack/wlyysyvozvgumfzowhso.jpg",
+      },
+      {
+        label: "Back View",
+        url: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999702/zimthreads/curated-rack/yaqqqit4nc5g4hqm8j2l.jpg",
+      },
+    ],
+    alt: "Wonka Multi-Panel Graphic Tee in Black",
+    badge: "GRAPHIC DROP",
+    tag: "Graphic Tees",
+    description:
+      "Jet black crewneck tee featuring a full-color multi-panel Wonka collage print across the front.",
+    sizes: ["S", "M", "L", "XL"],
+  },
+  {
+    id: "prod-rack-til-death-chucky-tee",
+    name: '"Til Death Do Us Part" Chucky & Tiffany Tee (Black)',
+    category: "Apparel",
+    collectionId: "curated-rack",
+    collectionName: "The Selects Rack",
+    price: 750,
+    stock: 3,
+    img: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999689/zimthreads/curated-rack/oeckdfzhpefyowh11gf5.jpg",
+    alt: "Til Death Do Us Part Chucky and Tiffany Graphic Tee",
+    badge: "GRAPHIC DROP",
+    tag: "Graphic Tees",
+    description:
+      "Black crewneck graphic tee with dripping crimson spray-paint heart framing Chucky & Tiffany and white horror-drip lettering.",
+    sizes: ["S", "M", "L", "XL"],
+  },
+  {
+    id: "prod-rack-getdanme-tan-tee",
+    name: 'GETDANME "ESTD 1999" Vintage-Wash Tee (Camel Tan)',
+    category: "Apparel",
+    collectionId: "curated-rack",
+    collectionName: "The Selects Rack",
+    price: 700,
+    stock: 3,
+    img: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999683/zimthreads/curated-rack/zouxaehtpmflutqinayv.jpg",
+    alt: "GETDANME ESTD 1999 Vintage-Wash Camel Tan Tee",
+    badge: "VINTAGE WASH",
+    tag: "Acid-Wash",
+    description:
+      "Sun-faded camel tan vintage-wash crewneck tee finished with clean white 'GETDANME / ESTD 1999' chest typography.",
+    sizes: ["S", "M", "L", "XL"],
+  },
+  {
+    id: "prod-rack-gt2-olive-tee",
+    name: "GT2! UTVDSMOTORS Marbled Tee (Olive Sage)",
+    category: "Apparel",
+    collectionId: "curated-rack",
+    collectionName: "The Selects Rack",
+    price: 700,
+    stock: 3,
+    img: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999685/zimthreads/curated-rack/ffbncjdpfmwtvitcmhdd.jpg",
+    alt: "GT2 UTVDSMOTORS Marbled Olive Sage Tee",
+    badge: "ACID WASH",
+    tag: "Acid-Wash",
+    description:
+      "Marbled olive-sage acid-wash tee with crisp white 'GT2! / UTVDSMOTORS' left-chest print.",
+    sizes: ["S", "M", "L", "XL"],
+  },
+  {
+    id: "prod-rack-green-plaid-camp-shirt",
+    name: "Forest Grid Plaid Short-Sleeve Camp Shirt",
+    category: "Apparel",
+    collectionId: "curated-rack",
+    collectionName: "The Selects Rack",
+    price: 850,
+    stock: 2,
+    img: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999693/zimthreads/curated-rack/pbtswz7im9wuk5jqfesr.jpg",
+    alt: "Forest Green and White Grid Plaid Camp Shirt",
+    badge: "CAMP SHIRT",
+    tag: "Shirts & Polos",
+    description:
+      "Short-sleeve button-up camp-collar shirt in forest green and crisp white grid plaid with chest pocket detail.",
+    sizes: ["S", "M", "L", "XL"],
+  },
+  {
+    id: "prod-rack-jet-black-blank-tee",
+    name: "Heavyweight Solid Crewneck Tee (Jet Black)",
+    category: "Apparel",
+    collectionId: "curated-rack",
+    collectionName: "The Selects Rack",
+    price: 550,
+    stock: 5,
+    img: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999681/zimthreads/curated-rack/uvnhag4rldibpc4slayt.jpg",
+    alt: "Heavyweight Solid Jet Black Crewneck Tee",
+    badge: "ESSENTIAL BLANK",
+    tag: "Essential Blanks",
+    description:
+      "Minimalist heavyweight solid jet-black crewneck tee with structured collar ribbing for everyday layering.",
+    sizes: ["S", "M", "L", "XL"],
+  },
+  {
+    id: "prod-rack-cream-blank-tee",
+    name: "Heavyweight Solid Crewneck Tee (Cream)",
+    category: "Apparel",
+    collectionId: "curated-rack",
+    collectionName: "The Selects Rack",
+    price: 550,
+    stock: 5,
+    img: "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999687/zimthreads/curated-rack/fqqjoxbuodvcmqhu3akh.jpg",
+    alt: "Heavyweight Solid Cream Crewneck Tee",
+    badge: "ESSENTIAL BLANK",
+    tag: "Essential Blanks",
+    description:
+      "Clean heavyweight off-white cream crewneck tee with structured neckline and relaxed streetwear drape.",
+    sizes: ["S", "M", "L", "XL"],
+  },
+]
+
+export const curatedRackCollection: CollectiveCollection = {
+  id: "curated-rack",
+  name: "The Selects Rack",
+  slug: "curated-rack",
+  tagline: "Hand-Picked Graphic Tees, Acid-Washes & Camp Shirts",
+  category: "Apparel",
+  description:
+    "A curated rack of non-Zimthreads streetwear, vintage-wash graphic tees, heavyweight blanks, and camp shirts sourced for our Mauritius storefront. Sizes, stock, and pricing are updated live.",
+  heroImage:
+    "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999679/zimthreads/curated-rack/rcyly2uhhoipmxmr9nny.jpg",
+  previewImages: [
+    "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999679/zimthreads/curated-rack/rcyly2uhhoipmxmr9nny.jpg",
+    "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999692/zimthreads/curated-rack/p1h0yxgxkaddp76ysd8m.jpg",
+    "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999690/zimthreads/curated-rack/iafjc3dnkmdidpgbg8dk.jpg",
+    "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1796999693/zimthreads/curated-rack/pbtswz7im9wuk5jqfesr.jpg",
+  ],
+  productIds: curatedRackProducts.map((p) => p.id),
+  itemCount: curatedRackProducts.length,
+  priceRange: { min: 550, max: 850 },
+  badge: "CURATED RACK · 12 PIECES",
+}
+
 export const initialProducts: Product[] = [
   ...racingJacketsProducts,
+  ...curatedRackProducts,
   heritageBraceletProduct,
   {
     id: "prod-zim-02",
@@ -1173,5 +1510,6 @@ export const initialSettings: StoreSettings = {
     ctaText: "Shop This Drop",
     secondaryCtaText: "Inquire via WhatsApp",
     tag: "Heritage Atelier Exclusive",
+    showcaseItems: defaultShowcaseItems,
   },
 }

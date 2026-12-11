@@ -1,13 +1,18 @@
 import React, { useState, useEffect, useMemo } from "react"
 import { Link, useRouter } from "@/router"
 import { useStore } from "@/store/StoreContext"
-import { Product, racingJacketsCollection } from "@/store/seedData"
+import {
+  Product,
+  racingJacketsCollection,
+  curatedRackCollection,
+} from "@/store/seedData"
 import ProductModal from "@/components/ProductModal"
 import ShopHero from "@/components/ShopHero"
 import FeaturedProductSpotlight from "@/components/FeaturedProductSpotlight"
 
 const categories = [
   { id: "all", label: "All Products" },
+  { id: "Collections", label: "Collections" },
   { id: "Apparel", label: "Apparel" },
   { id: "Cleaning", label: "Cleaning" },
   { id: "Accessories", label: "Accessories" },
@@ -56,6 +61,22 @@ export default function Shop() {
     return Math.min(...activeJacketProds.map((p) => p.price))
   }, [activeJacketProds])
 
+  // Compute curated rack items dynamically from store (excluding hidden pieces)
+  const activeCuratedProds = useMemo(() => {
+    return products.filter(
+      (p) =>
+        !p.hidden &&
+        (p.collectionId === "curated-rack" ||
+          curatedRackCollection.productIds.includes(p.id) ||
+          p.id.startsWith("prod-rack-")),
+    )
+  }, [products])
+
+  const minCuratedPrice = useMemo(() => {
+    if (activeCuratedProds.length === 0) return curatedRackCollection.priceRange.min
+    return Math.min(...activeCuratedProds.map((p) => p.price))
+  }, [activeCuratedProds])
+
   // Filter products for standard catalog view (excluding hidden products and collection jackets)
   const filtered = useMemo(() => {
     return products.filter((p) => {
@@ -67,7 +88,10 @@ export default function Shop() {
       const isCollectiveProduct =
         p.collectionId === "racing-jackets" ||
         racingJacketsCollection.productIds.includes(p.id) ||
-        p.id.startsWith("prod-jacket-")
+        p.id.startsWith("prod-jacket-") ||
+        p.collectionId === "curated-rack" ||
+        curatedRackCollection.productIds.includes(p.id) ||
+        p.id.startsWith("prod-rack-")
 
       // Exclude all individual collective jackets from standard shop catalog
       if (isCollectiveProduct) {
@@ -76,6 +100,10 @@ export default function Shop() {
 
       const matchesCategory =
         activeCategory === "all" || p.category === activeCategory
+
+      if (activeCategory === "Collections") {
+        return false
+      }
 
       const matchesSearch =
         !searchQuery.trim() ||
@@ -89,7 +117,9 @@ export default function Shop() {
   // Whether to render the Collection Card in the grid
   const showCollectionCard =
     activeJacketProds.length > 0 &&
-    (activeCategory === "all" || activeCategory === "Apparel") &&
+    (activeCategory === "all" ||
+      activeCategory === "Apparel" ||
+      activeCategory === "Collections") &&
     (!searchQuery.trim() ||
       "the paddock archive racing jackets retro vintage motorsport jacket"
         .toLowerCase()
@@ -98,6 +128,26 @@ export default function Shop() {
         (j) =>
           j.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           j.description.toLowerCase().includes(searchQuery.toLowerCase()),
+      ))
+
+  const curatedName =
+    settings.curatedRackName?.trim() || curatedRackCollection.name
+  const curatedTagline =
+    settings.curatedRackTagline?.trim() || curatedRackCollection.tagline
+
+  const showCuratedCard =
+    activeCuratedProds.length > 0 &&
+    (activeCategory === "all" ||
+      activeCategory === "Apparel" ||
+      activeCategory === "Collections") &&
+    (!searchQuery.trim() ||
+      `${curatedName} ${curatedTagline} curated rack selects collection graphic tees acid wash camp shirt batch 1`
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase().trim()) ||
+      activeCuratedProds.some(
+        (item) =>
+          item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          item.description.toLowerCase().includes(searchQuery.toLowerCase()),
       ))
 
   const handleQuickAdd = (e: React.MouseEvent, p: Product) => {
@@ -192,7 +242,7 @@ export default function Shop() {
         </div>
 
         {/* Product Grid */}
-        {filtered.length === 0 && !showCollectionCard ? (
+        {filtered.length === 0 && !showCollectionCard && !showCuratedCard ? (
           <div className="text-center py-16 sm:py-20 bg-white border border-[#e5e1d8]">
             <p className="font-display text-lg font-bold uppercase text-[#1a1a1a] mb-1">
               No Products Found
@@ -257,6 +307,70 @@ export default function Shop() {
                     <span onClick={(e) => e.stopPropagation()}>
                       <Link
                         to="/collection/racing-jackets"
+                        className="w-full sm:w-auto px-2.5 py-1.5 sm:py-1 bg-[#86a84e] text-black text-[9px] sm:text-[10px] font-black tracking-widest uppercase hover:bg-[#9cc45e] transition-colors text-center inline-flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <span>VIEW COLLECTION</span>
+                        <span>→</span>
+                      </Link>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ===================== THE SELECTS RACK (CURATED NON-ZIMTHREADS) ===================== */}
+            {showCuratedCard && (
+              <div
+                onClick={() => navigate("/collection/curated-rack")}
+                className="group border border-[#1a1a1a] bg-[#1c1917] text-white overflow-hidden hover:border-[#86a84e] transition-all cursor-pointer flex flex-col justify-between shadow-sm relative"
+              >
+                <div>
+                  <div className="aspect-square overflow-hidden bg-black relative">
+                    <img
+                      src={curatedRackCollection.heroImage}
+                      alt={curatedName}
+                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 opacity-90 group-hover:opacity-100"
+                    />
+                    <span className="absolute top-2 left-2 bg-[#86a84e] text-black text-[8px] sm:text-[9px] font-black uppercase px-2 py-0.5 tracking-wider shadow-sm flex items-center gap-1.5 z-10">
+                      <span className="w-1.5 h-1.5 rounded-full bg-black animate-pulse" />
+                      <span>
+                        COLLECTION · {activeCuratedProds.length} PIECES
+                      </span>
+                    </span>
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#1c1917] via-transparent to-transparent opacity-80" />
+                  </div>
+
+                  <div className="p-3 sm:p-4">
+                    <div className="flex items-center justify-between mb-1">
+                      <p className="text-[9px] sm:text-[10px] font-bold tracking-[0.22em] uppercase text-[#86a84e]">
+                        Curated Collection
+                      </p>
+                      <span className="text-[8px] sm:text-[9px] font-mono text-[#9ca3af] uppercase">
+                        Non-Zimthreads
+                      </span>
+                    </div>
+                    <h3 className="font-display font-bold text-xs sm:text-sm text-white mb-1 leading-snug group-hover:text-[#86a84e] transition-colors line-clamp-2">
+                      {curatedName}
+                    </h3>
+                    <p className="text-[10px] sm:text-[11px] text-[#9ca3af] line-clamp-2 leading-relaxed">
+                      {curatedTagline}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-3 sm:p-4 pt-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pt-2 border-t border-[#374151]">
+                    <div>
+                      <span className="block text-[8px] font-mono uppercase text-[#9ca3af] tracking-wider">
+                        Starting At
+                      </span>
+                      <span className="font-display text-base sm:text-lg font-bold text-white">
+                        From Rs {minCuratedPrice}
+                      </span>
+                    </div>
+                    <span onClick={(e) => e.stopPropagation()}>
+                      <Link
+                        to="/collection/curated-rack"
                         className="w-full sm:w-auto px-2.5 py-1.5 sm:py-1 bg-[#86a84e] text-black text-[9px] sm:text-[10px] font-black tracking-widest uppercase hover:bg-[#9cc45e] transition-colors text-center inline-flex items-center justify-center gap-1 cursor-pointer"
                       >
                         <span>VIEW COLLECTION</span>

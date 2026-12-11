@@ -13,6 +13,7 @@ import About from "./pages/About"
 import Contact from "./pages/Contact"
 import Dashboard from "./pages/admin/Dashboard"
 import JacketsCollectionPage from "./pages/JacketsCollectionPage"
+import CuratedRackPage from "./pages/CuratedRackPage"
 import VIPEventPage from "./pages/VIPEventPage"
 
 import SEOHead from "./components/SEOHead"
@@ -28,6 +29,13 @@ const routeSeo: Record<string, {
     description:
       "Explore 14 iconic vintage motorsport & retro racing jackets. Archival 90s boxy silhouettes, heavy embroidered leather & technical paddock jackets.",
     canonical: "https://www.zimthreads.online/collection/racing-jackets",
+  },
+  "/collection/curated-rack": {
+    title:
+      "The Selects Rack: Curated Streetwear & Graphic Tees | Zimthreads Collective",
+    description:
+      "Browse hand-picked non-Zimthreads graphic tees, acid-wash cuts, heavyweight blanks, and camp shirts available in Mauritius.",
+    canonical: "https://www.zimthreads.online/collection/curated-rack",
   },
   "/": {
     title:
@@ -143,6 +151,7 @@ function AppRoutes() {
         {cleanPath === "/collection/racing-jackets" && (
           <JacketsCollectionPage />
         )}
+        {cleanPath === "/collection/curated-rack" && <CuratedRackPage />}
         {cleanPath === "/booking" && <Booking />}
         {cleanPath === "/blog" && <Blog />}
         {cleanPath === "/about" && <About />}

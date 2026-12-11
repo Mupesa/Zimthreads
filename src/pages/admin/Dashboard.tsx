@@ -11,6 +11,8 @@ import {
   Inquiry,
   initialSettings,
   FeaturedDropBanner,
+  FlagshipShowcaseItem,
+  defaultShowcaseItems,
 } from "@/store/seedData"
 import {
   DashboardIcon,
@@ -29,6 +31,14 @@ import {
   CheckIcon,
   SparklesIcon,
   WhatsAppIcon,
+  EyeIcon,
+  EyeOffIcon,
+  TrashIcon,
+  PlusIcon,
+  StarIcon,
+  RotateCcwIcon,
+  ChevronUpIcon,
+  ChevronDownIcon,
 } from "@/components/Icons"
 import ImageUploader from "@/components/ImageUploader"
 import {
@@ -121,10 +131,21 @@ export default function Dashboard() {
   const [orderSearch, setOrderSearch] = useState("")
   const [productSearch, setProductSearch] = useState("")
   const [productCategoryFilter, setProductCategoryFilter] = useState("All")
-  const [batchPrices, setBatchPrices] = useState<Record<string, {
-    price: number
-    stock: number
-  }>>({})
+  const [batchPrices, setBatchPrices] = useState<
+    Record<
+      string,
+      {
+        price: number
+        stock: number
+        sizes?: string[]
+      }
+    >
+  >({})
+  const [batchDeskCollection, setBatchDeskCollection] = useState<
+    "curated-rack" | "racing-jackets"
+  >("curated-rack")
+  const [curatedNameDraft, setCuratedNameDraft] = useState("")
+  const [curatedTaglineDraft, setCuratedTaglineDraft] = useState("")
   const [showBatchPricingDesk, setShowBatchPricingDesk] = useState(true)
   const [inquiryFilter, setInquiryFilter] = useState<"All" | "Unread" | "Read">(
     "All",
@@ -360,6 +381,142 @@ export default function Dashboard() {
   useEffect(() => {
     setSettingsForm(settings)
   }, [settings])
+
+  // Flagship Drop Showcase State & Handlers
+  const [newShowcaseProductId, setNewShowcaseProductId] = useState("")
+
+  const currentShowcaseItems: FlagshipShowcaseItem[] = useMemo(() => {
+    if (
+      Array.isArray(settingsForm.featuredDrop?.showcaseItems) &&
+      settingsForm.featuredDrop.showcaseItems.length > 0
+    ) {
+      return settingsForm.featuredDrop.showcaseItems
+    }
+    return defaultShowcaseItems
+  }, [settingsForm.featuredDrop?.showcaseItems])
+
+  const handleUpdateShowcaseItems = (newItems: FlagshipShowcaseItem[]) => {
+    const currentDrop =
+      settingsForm.featuredDrop || initialSettings.featuredDrop!
+    let sanitized = newItems
+    if (sanitized.length > 0 && !sanitized.some((i) => i.isDefault)) {
+      sanitized = sanitized.map((item, idx) => ({
+        ...item,
+        isDefault: idx === 0,
+      }))
+    }
+    const defaultItem = sanitized.find((i) => i.isDefault)
+    setSettingsForm({
+      ...settingsForm,
+      featuredDrop: {
+        ...currentDrop,
+        productId: defaultItem?.productId || currentDrop.productId,
+        showcaseItems: sanitized,
+      },
+    })
+  }
+
+  const handleAddProductToShowcase = () => {
+    if (!newShowcaseProductId) return
+    const prod = products.find((p) => p.id === newShowcaseProductId)
+    if (!prod) return
+
+    if (
+      currentShowcaseItems.some((i) => i.productId === newShowcaseProductId)
+    ) {
+      showToast(
+        "Already in Showcase",
+        `"${prod.name}" is already in the Flagship Drop Showcase.`,
+        "info",
+      )
+      return
+    }
+
+    const newItem: FlagshipShowcaseItem = {
+      productId: prod.id,
+      tabLabel: prod.name.toUpperCase(),
+      badge:
+        prod.badge || (prod.isPreorder ? "PRE-ORDER" : "ATELIER SPOTLIGHT"),
+      hidden: false,
+      isDefault: currentShowcaseItems.length === 0,
+    }
+
+    handleUpdateShowcaseItems([...currentShowcaseItems, newItem])
+    setNewShowcaseProductId("")
+    showToast(
+      "Product Added",
+      `"${prod.name}" added to Flagship Drop Showcase.`,
+    )
+  }
+
+  const handleSetDefaultShowcaseItem = (productId: string) => {
+    const updated = currentShowcaseItems.map((item) => ({
+      ...item,
+      isDefault: item.productId === productId,
+    }))
+    handleUpdateShowcaseItems(updated)
+  }
+
+  const handleToggleHideShowcaseItem = (productId: string) => {
+    const updated = currentShowcaseItems.map((item) => {
+      if (item.productId === productId) {
+        return { ...item, hidden: !item.hidden }
+      }
+      return item
+    })
+    handleUpdateShowcaseItems(updated)
+  }
+
+  const handleMoveShowcaseItem = (index: number, direction: "up" | "down") => {
+    const newIdx = direction === "up" ? index - 1 : index + 1
+    if (newIdx < 0 || newIdx >= currentShowcaseItems.length) return
+    const updated = [...currentShowcaseItems]
+    const temp = updated[index]
+    updated[index] = updated[newIdx]
+    updated[newIdx] = temp
+    handleUpdateShowcaseItems(updated)
+  }
+
+  const handleRemoveShowcaseItem = (productId: string) => {
+    const target = products.find((p) => p.id === productId)
+    const updated = currentShowcaseItems.filter(
+      (i) => i.productId !== productId,
+    )
+    handleUpdateShowcaseItems(updated)
+    showToast(
+      "Item Removed",
+      `"${target?.name || productId}" removed from showcase.`,
+      "info",
+    )
+  }
+
+  const handleUpdateShowcaseItemField = (
+    productId: string,
+    field: "tabLabel" | "badge",
+    val: string,
+  ) => {
+    const updated = currentShowcaseItems.map((item) => {
+      if (item.productId === productId) {
+        return { ...item, [field]: val }
+      }
+      return item
+    })
+    handleUpdateShowcaseItems(updated)
+  }
+
+  const handleResetShowcaseToDefaults = () => {
+    if (
+      window.confirm(
+        "Reset Flagship Drop Showcase to canonical Atelier defaults (The Shona Republic, LLICYLAND, and Zimbabwe '02)?",
+      )
+    ) {
+      handleUpdateShowcaseItems(defaultShowcaseItems)
+      showToast(
+        "Showcase Reset",
+        "Flagship Drop Showcase restored to Atelier defaults.",
+      )
+    }
+  }
 
   // Cloudinary Media Studio State
   const [quickMediaUrl, setQuickMediaUrl] = useState("")
@@ -2031,11 +2188,22 @@ export default function Dashboard() {
                   p.collectionId === "racing-jackets" ||
                   p.id.startsWith("prod-jacket-"),
               )
+              const curatedRackAdminProducts = products.filter(
+                (p) =>
+                  p.collectionId === "curated-rack" ||
+                  p.id.startsWith("prod-rack-"),
+              )
               const coreProducts = products.filter(
                 (p) =>
                   p.collectionId !== "racing-jackets" &&
-                  !p.id.startsWith("prod-jacket-"),
+                  !p.id.startsWith("prod-jacket-") &&
+                  p.collectionId !== "curated-rack" &&
+                  !p.id.startsWith("prod-rack-"),
               )
+              const activeDeskProducts =
+                batchDeskCollection === "curated-rack"
+                  ? curatedRackAdminProducts
+                  : jacketProducts
 
               const filteredProducts = products.filter((p) => {
                 const matchesSearch =
@@ -2051,6 +2219,11 @@ export default function Dashboard() {
                 if (productCategoryFilter === "All") return true
                 if (productCategoryFilter === "Active") return !p.hidden
                 if (productCategoryFilter === "Hidden") return p.hidden === true
+                if (productCategoryFilter === "CuratedRack")
+                  return (
+                    p.collectionId === "curated-rack" ||
+                    p.id.startsWith("prod-rack-")
+                  )
                 if (productCategoryFilter === "Motorsport")
                   return (
                     p.collectionId === "racing-jackets" ||
@@ -2059,7 +2232,9 @@ export default function Dashboard() {
                 if (productCategoryFilter === "Core")
                   return (
                     p.collectionId !== "racing-jackets" &&
-                    !p.id.startsWith("prod-jacket-")
+                    !p.id.startsWith("prod-jacket-") &&
+                    p.collectionId !== "curated-rack" &&
+                    !p.id.startsWith("prod-rack-")
                   )
                 return p.category === productCategoryFilter
               })
@@ -2069,23 +2244,43 @@ export default function Dashboard() {
                 field: "price" | "stock",
                 value: number,
               ) => {
+                const existing = products.find((p) => p.id === productId)
                 setBatchPrices((prev) => ({
                   ...prev,
                   [productId]: {
                     price:
                       field === "price"
                         ? value
-                        : (prev[productId]?.price ??
-                          products.find((p) => p.id === productId)?.price ??
-                          0),
+                        : (prev[productId]?.price ?? existing?.price ?? 0),
                     stock:
                       field === "stock"
                         ? value
-                        : (prev[productId]?.stock ??
-                          products.find((p) => p.id === productId)?.stock ??
-                          0),
+                        : (prev[productId]?.stock ?? existing?.stock ?? 0),
+                    sizes: prev[productId]?.sizes ?? existing?.sizes,
                   },
                 }))
+              }
+
+              const handleBatchSizeToggle = (
+                productId: string,
+                size: string,
+              ) => {
+                const existing = products.find((p) => p.id === productId)
+                setBatchPrices((prev) => {
+                  const currentSizes =
+                    prev[productId]?.sizes ?? existing?.sizes ?? []
+                  const nextSizes = currentSizes.includes(size)
+                    ? currentSizes.filter((s) => s !== size)
+                    : [...currentSizes, size]
+                  return {
+                    ...prev,
+                    [productId]: {
+                      price: prev[productId]?.price ?? existing?.price ?? 0,
+                      stock: prev[productId]?.stock ?? existing?.stock ?? 0,
+                      sizes: nextSizes,
+                    },
+                  }
+                })
               }
 
               const handleSaveAllBatch = () => {
@@ -2095,6 +2290,7 @@ export default function Dashboard() {
                     changes: {
                       price: data.price,
                       stock: data.stock,
+                      ...(data.sizes !== undefined ? { sizes: data.sizes } : {}),
                     },
                   }),
                 )
@@ -2157,21 +2353,46 @@ export default function Dashboard() {
                   </div>
 
                   {/* ================= BATCH PRICING DESK FOR COLLECTIVES ================= */}
-                  {showBatchPricingDesk && jacketProducts.length > 0 && (
+                  {showBatchPricingDesk && activeDeskProducts.length > 0 && (
                     <div className="bg-[#111827] border-2 border-[#86a84e]/40 p-5 shadow-xl space-y-4">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#374151]">
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-[#86a84e] animate-pulse" />
                             <h3 className="font-display text-base font-extrabold uppercase tracking-wide text-white">
-                              RETRO MOTORSPORT COLLECTIVE — BATCH PRICING &
-                              INVENTORY DESK
+                              {batchDeskCollection === "curated-rack"
+                                ? "THE SELECTS RACK (BATCH 1) — PRICING, SIZES & STOCK DESK"
+                                : "RETRO MOTORSPORT COLLECTIVE — BATCH PRICING & INVENTORY DESK"}
                             </h3>
                           </div>
                           <p className="text-xs text-[#9ca3af] mt-0.5">
-                            Set your final prices and available quantities for
-                            all 14 jackets directly below.
+                            Edit prices, stock quantities, and available sizes
+                            directly below. Changes persist to Neon.
                           </p>
+                          <div className="flex items-center gap-2 mt-2.5">
+                            <button
+                              type="button"
+                              onClick={() => setBatchDeskCollection("curated-rack")}
+                              className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider border cursor-pointer transition-colors ${
+                                batchDeskCollection === "curated-rack"
+                                  ? "bg-[#86a84e] text-black border-[#86a84e]"
+                                  : "bg-[#1f2937] text-[#9ca3af] border-[#374151] hover:text-white"
+                              }`}
+                            >
+                              Curated Rack ({curatedRackAdminProducts.length})
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setBatchDeskCollection("racing-jackets")}
+                              className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider border cursor-pointer transition-colors ${
+                                batchDeskCollection === "racing-jackets"
+                                  ? "bg-[#86a84e] text-black border-[#86a84e]"
+                                  : "bg-[#1f2937] text-[#9ca3af] border-[#374151] hover:text-white"
+                              }`}
+                            >
+                              Motorsport ({jacketProducts.length})
+                            </button>
+                          </div>
                         </div>
 
                         <div className="flex items-center gap-2">
@@ -2190,16 +2411,77 @@ export default function Dashboard() {
                         </div>
                       </div>
 
+                      {batchDeskCollection === "curated-rack" && (
+                        <div className="bg-[#1f2937]/70 border border-[#374151] p-3 flex flex-col lg:flex-row lg:items-end gap-3">
+                          <div className="flex-1">
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-[#9ca3af] mb-1">
+                              Collection Display Name
+                            </label>
+                            <input
+                              type="text"
+                              value={
+                                curatedNameDraft ||
+                                settings.curatedRackName ||
+                                "The Selects Rack"
+                              }
+                              onChange={(e) => setCuratedNameDraft(e.target.value)}
+                              placeholder="The Selects Rack"
+                              className="w-full bg-[#111827] border border-[#374151] px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#86a84e]"
+                            />
+                          </div>
+                          <div className="flex-[1.5]">
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-[#9ca3af] mb-1">
+                              Collection Tagline
+                            </label>
+                            <input
+                              type="text"
+                              value={
+                                curatedTaglineDraft ||
+                                settings.curatedRackTagline ||
+                                "Hand-Picked Graphic Tees, Acid-Washes & Camp Shirts"
+                              }
+                              onChange={(e) =>
+                                setCuratedTaglineDraft(e.target.value)
+                              }
+                              placeholder="Hand-Picked Graphic Tees, Acid-Washes & Camp Shirts"
+                              className="w-full bg-[#111827] border border-[#374151] px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#86a84e]"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextName = (
+                                curatedNameDraft ||
+                                settings.curatedRackName ||
+                                "The Selects Rack"
+                              ).trim()
+                              const nextTagline = (
+                                curatedTaglineDraft ||
+                                settings.curatedRackTagline ||
+                                "Hand-Picked Graphic Tees, Acid-Washes & Camp Shirts"
+                              ).trim()
+                              updateSettings({
+                                curatedRackName: nextName,
+                                curatedRackTagline: nextTagline,
+                              })
+                              setCuratedNameDraft("")
+                              setCuratedTaglineDraft("")
+                            }}
+                            className="px-3.5 py-1.5 bg-[#4a5c2d] hover:bg-[#5a7038] text-white text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-colors whitespace-nowrap"
+                          >
+                            Save Collection Name
+                          </button>
+                        </div>
+                      )}
+
                       {/* Compact Scrollable Pricing Table */}
                       <div className="overflow-x-auto max-h-[460px] overflow-y-auto border border-[#374151]">
                         <table className="w-full text-left text-xs text-white">
                           <thead className="bg-[#1f2937] text-[10px] font-bold uppercase tracking-wider text-[#9ca3af] sticky top-0 z-10 border-b border-[#374151]">
                             <tr>
                               <th className="py-2.5 px-3">Piece</th>
-                              <th className="py-2.5 px-3">
-                                Jacket Name & Line
-                              </th>
-                              <th className="py-2.5 px-3">Badge</th>
+                              <th className="py-2.5 px-3">Item Name</th>
+                              <th className="py-2.5 px-3">Sizes</th>
                               <th className="py-2.5 px-3">Visibility</th>
                               <th className="py-2.5 px-3">Price (Rs)</th>
                               <th className="py-2.5 px-3">Stock (Qty)</th>
@@ -2209,15 +2491,22 @@ export default function Dashboard() {
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[#374151] bg-[#111827]">
-                            {jacketProducts.map((j) => {
+                            {activeDeskProducts.map((j) => {
                               const pendingPrice =
                                 batchPrices[j.id]?.price ?? j.price
                               const pendingStock =
                                 batchPrices[j.id]?.stock ?? j.stock
+                              const pendingSizes =
+                                batchPrices[j.id]?.sizes ?? j.sizes ?? []
+                              const sizesChanged =
+                                batchPrices[j.id]?.sizes !== undefined &&
+                                JSON.stringify(batchPrices[j.id].sizes) !==
+                                  JSON.stringify(j.sizes ?? [])
                               const isDirty =
                                 batchPrices[j.id] !== undefined &&
                                 (batchPrices[j.id].price !== j.price ||
-                                  batchPrices[j.id].stock !== j.stock)
+                                  batchPrices[j.id].stock !== j.stock ||
+                                  sizesChanged)
 
                               return (
                                 <tr
@@ -2244,9 +2533,30 @@ export default function Dashboard() {
                                     </div>
                                   </td>
                                   <td className="py-2 px-3">
-                                    <span className="text-[9px] font-extrabold uppercase px-2 py-0.5 bg-[#1f2937] border border-[#374151] text-[#86a84e]">
-                                      {j.badge || "COLLECTIVE"}
-                                    </span>
+                                    <div className="flex flex-wrap gap-1 max-w-[175px]">
+                                      {["S", "M", "L", "XL", "XXL", "One Size"].map(
+                                        (sz) => {
+                                          const activeSz =
+                                            pendingSizes.includes(sz)
+                                          return (
+                                            <button
+                                              key={sz}
+                                              type="button"
+                                              onClick={() =>
+                                                handleBatchSizeToggle(j.id, sz)
+                                              }
+                                              className={`px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase border cursor-pointer transition-colors ${
+                                                activeSz
+                                                  ? "bg-[#86a84e] text-black border-[#86a84e]"
+                                                  : "bg-[#1f2937] text-[#9ca3af] border-[#374151] hover:text-white"
+                                              }`}
+                                            >
+                                              {sz}
+                                            </button>
+                                          )
+                                        },
+                                      )}
+                                    </div>
                                   </td>
                                   <td className="py-2 px-3">
                                     <button
@@ -2319,6 +2629,7 @@ export default function Dashboard() {
                                             updateProduct(j.id, {
                                               price: pendingPrice,
                                               stock: pendingStock,
+                                              sizes: pendingSizes,
                                             })
                                             setBatchPrices((prev) => {
                                               const next = { ...prev }
@@ -2360,6 +2671,10 @@ export default function Dashboard() {
                         {
                           id: "Hidden",
                           label: `👁️ Hidden (${products.filter((p) => p.hidden).length})`,
+                        },
+                        {
+                          id: "CuratedRack",
+                          label: `Curated Rack (${curatedRackAdminProducts.length})`,
                         },
                         {
                           id: "Motorsport",
@@ -2413,7 +2728,9 @@ export default function Dashboard() {
                       {filteredProducts.map((p) => {
                         const isCollective =
                           p.collectionId === "racing-jackets" ||
-                          p.id.startsWith("prod-jacket-")
+                          p.id.startsWith("prod-jacket-") ||
+                          p.collectionId === "curated-rack" ||
+                          p.id.startsWith("prod-rack-")
 
                         return (
                           <div
@@ -3213,7 +3530,7 @@ export default function Dashboard() {
 
           {/* ===================== SETTINGS SECTION ===================== */}
           {active === "settings" && (
-            <div className="space-y-6 max-w-2xl">
+            <div className="space-y-6 max-w-4xl">
               <div>
                 <h1 className="font-display text-2xl font-extrabold uppercase text-[#f9fafb]">
                   BUSINESS & APP SETTINGS
@@ -3224,23 +3541,386 @@ export default function Dashboard() {
                 </p>
               </div>
 
-              {/* ===================== FEATURED HERO BANNER (SHOP DROP) ===================== */}
-              <div className="bg-[#1f2937] border border-[#374151] p-6 space-y-5 text-xs">
-                <div className="flex items-center justify-between pb-3 border-b border-[#374151]">
+              {/* ===================== FEATURED HERO BANNER & FLAGSHIP DROP SHOWCASE ===================== */}
+              <div className="bg-[#1f2937] border border-[#374151] p-6 space-y-6 text-xs">
+                {/* 1. Header & Master Enable Toggle */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#374151] gap-3">
                   <div>
-                    <h3 className="font-display text-base font-bold uppercase text-white flex items-center gap-2">
+                    <div className="flex items-center gap-2">
                       <SparklesIcon className="w-4 h-4 text-[#86a84e]" />
-                      Shop Hero Banner (Featured Drop)
-                    </h3>
-                    <p className="text-xs text-[#9ca3af]">
-                      Spotlight new drops, upcoming capsules & limited items at
-                      the top of the Shop page.
+                      <h3 className="font-display text-base font-bold uppercase text-white tracking-wide">
+                        Flagship Drop Showcase & Hero Banner
+                      </h3>
+                    </div>
+                    <p className="text-xs text-[#9ca3af] mt-1">
+                      Configure the interactive multi-product flagship drops switcher, custom tab labels, spotlight badges, and editorial hero imagery.
                     </p>
                   </div>
-                  <label className="flex items-center gap-2 cursor-pointer select-none">
+
+                  <div className="flex items-center gap-3 shrink-0">
+                    <label className="flex items-center gap-2 cursor-pointer select-none bg-[#111827] px-3 py-1.5 border border-[#374151]">
+                      <input
+                        type="checkbox"
+                        checked={settingsForm.featuredDrop?.enabled ?? true}
+                        onChange={(e) => {
+                          const current =
+                            settingsForm.featuredDrop ||
+                            initialSettings.featuredDrop!
+                          setSettingsForm({
+                            ...settingsForm,
+                            featuredDrop: {
+                              ...current,
+                              enabled: e.target.checked,
+                            },
+                          })
+                        }}
+                        className="w-4 h-4 rounded text-[#86a84e] bg-[#111827] border-[#374151] focus:ring-0 focus:ring-offset-0"
+                      />
+                      <span
+                        className={`text-[10px] font-mono font-bold uppercase tracking-wider ${
+                          (settingsForm.featuredDrop?.enabled ?? true)
+                            ? "text-[#86a84e]"
+                            : "text-red-400"
+                        }`}
+                      >
+                        {(settingsForm.featuredDrop?.enabled ?? true)
+                          ? "SHOWCASE ACTIVE"
+                          : "SHOWCASE DISABLED"}
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Notice if disabled */}
+                {settingsForm.featuredDrop?.enabled === false && (
+                  <div className="p-3 bg-red-950/30 border border-red-900/60 text-red-300 text-xs flex items-center gap-2">
+                    <AlertTriangleIcon className="w-4 h-4 shrink-0 text-red-400" />
+                    <span>
+                      Flagship Drop Showcase is currently disabled. The spotlight card and the &quot;FEATURED DROP&quot; button on the shop hero will not be rendered on the storefront.
+                    </span>
+                  </div>
+                )}
+
+                {/* 2. Showcase Products & Tab Switcher Manager */}
+                <div className="space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[#374151]/60">
+                    <div>
+                      <h4 className="font-display text-sm font-bold uppercase text-white tracking-wide flex items-center gap-1.5">
+                        <BoxIcon className="w-3.5 h-3.5 text-[#86a84e]" />
+                        Showcase Products & Interactive Tabs
+                      </h4>
+                      <p className="text-[11px] text-[#9ca3af]">
+                        Arrange items in the flagship switcher. Customize tab labels, spotlight badges, and toggle visibility.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleResetShowcaseToDefaults}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider bg-[#111827] text-[#9ca3af] hover:text-[#86a84e] border border-[#374151] hover:border-[#86a84e] transition-colors cursor-pointer self-start sm:self-auto"
+                      title="Reset showcase items to canonical defaults"
+                    >
+                      <RotateCcwIcon className="w-3 h-3" />
+                      <span>Reset to Atelier Defaults</span>
+                    </button>
+                  </div>
+
+                  {/* Add Product from Inventory Dropdown */}
+                  <div className="bg-[#111827] p-3.5 border border-[#374151] flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <div className="flex-1">
+                      <label className="text-[9px] font-mono uppercase tracking-widest text-[#9ca3af] block mb-1">
+                        Add Product From Inventory
+                      </label>
+                      <select
+                        value={newShowcaseProductId}
+                        onChange={(e) => setNewShowcaseProductId(e.target.value)}
+                        className="w-full bg-[#1f2937] border border-[#374151] px-3 py-2 text-white text-xs focus:outline-none focus:border-[#86a84e]"
+                      >
+                        <option value="">-- Select a product to add to showcase --</option>
+                        {products
+                          .filter((p) => !p.hidden)
+                          .map((p) => {
+                            const alreadyAdded = currentShowcaseItems.some(
+                              (i) => i.productId === p.id,
+                            )
+                            return (
+                              <option key={p.id} value={p.id}>
+                                {p.name} (Rs {p.price}) — {p.category}
+                                {alreadyAdded ? " [Already in showcase]" : ""}
+                              </option>
+                            )
+                          })}
+                      </select>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddProductToShowcase}
+                      disabled={!newShowcaseProductId}
+                      className="sm:self-end px-4 py-2 bg-[#86a84e] hover:bg-[#97bd59] disabled:bg-neutral-800 disabled:text-neutral-500 disabled:cursor-not-allowed text-[#141715] font-display font-bold uppercase tracking-wider text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <PlusIcon className="w-3.5 h-3.5" />
+                      <span>Add to Showcase</span>
+                    </button>
+                  </div>
+
+                  {/* Showcase Products Cards List */}
+                  <div className="space-y-3">
+                    {currentShowcaseItems.length === 0 ? (
+                      <div className="p-6 text-center border border-dashed border-[#374151] bg-[#111827] text-[#9ca3af]">
+                        <p className="text-xs mb-2">No products currently added to the Flagship Drop Showcase.</p>
+                        <button
+                          type="button"
+                          onClick={handleResetShowcaseToDefaults}
+                          className="px-3 py-1.5 bg-[#86a84e] text-[#141715] text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <RotateCcwIcon className="w-3 h-3" />
+                          <span>Load Atelier Defaults</span>
+                        </button>
+                      </div>
+                    ) : (
+                      currentShowcaseItems.map((item, index) => {
+                        const prod = products.find((p) => p.id === item.productId)
+                        const isFirst = index === 0
+                        const isLast = index === currentShowcaseItems.length - 1
+
+                        return (
+                          <div
+                            key={`${item.productId}-${index}`}
+                            className={`p-4 border transition-all ${
+                              item.isDefault
+                                ? "bg-[#161d19] border-[#86a84e]/60"
+                                : item.hidden
+                                  ? "bg-[#14171f] border-red-950/40 opacity-75"
+                                  : "bg-[#111827] border-[#374151]"
+                            }`}
+                          >
+                            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                              {/* Left Info: Index, Thumbnail, Name, Price, Tags */}
+                              <div className="flex items-start sm:items-center gap-3 min-w-0">
+                                <span className="w-6 h-6 shrink-0 flex items-center justify-center bg-[#1f2937] border border-[#374151] text-[10px] font-mono font-bold text-[#9ca3af]">
+                                  #{index + 1}
+                                </span>
+
+                                <div className="w-12 h-12 shrink-0 bg-[#1f2937] border border-[#374151] overflow-hidden flex items-center justify-center">
+                                  {prod?.img ? (
+                                    <img
+                                      src={prod.img}
+                                      alt={prod.name}
+                                      className="w-full h-full object-contain p-0.5"
+                                    />
+                                  ) : (
+                                    <BoxIcon className="w-5 h-5 text-neutral-600" />
+                                  )}
+                                </div>
+
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <h5 className="font-display font-bold uppercase text-white text-xs truncate max-w-xs sm:max-w-md">
+                                      {prod?.name || item.productId}
+                                    </h5>
+                                    {item.isDefault && (
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#86a84e]/20 text-[#86a84e] border border-[#86a84e]/40 text-[9px] font-mono font-bold">
+                                        <StarIcon className="w-2.5 h-2.5" />
+                                        DEFAULT ACTIVE DROP
+                                      </span>
+                                    )}
+                                    {item.hidden ? (
+                                      <span className="px-1.5 py-0.5 bg-red-950/50 text-red-400 border border-red-900/60 text-[9px] font-mono font-bold">
+                                        HIDDEN
+                                      </span>
+                                    ) : (
+                                      <span className="px-1.5 py-0.5 bg-neutral-800 text-neutral-300 border border-neutral-700 text-[9px] font-mono">
+                                        LIVE
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-2 mt-0.5 text-[11px] text-[#9ca3af]">
+                                    <span className="text-[#86a84e] font-mono font-bold">
+                                      Rs {prod?.price ?? "—"}
+                                    </span>
+                                    <span>•</span>
+                                    <span className="font-mono text-[10px]">
+                                      {prod?.category || "Unassigned"}
+                                    </span>
+                                    <span>•</span>
+                                    <span className="font-mono text-[9px] text-[#6b7280]">
+                                      ID: {item.productId}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Right Actions: Default, Hide/Unhide, Up, Down, Remove */}
+                              <div className="flex items-center gap-1.5 shrink-0 flex-wrap self-end lg:self-auto">
+                                {!item.isDefault ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleSetDefaultShowcaseItem(item.productId)
+                                    }
+                                    className="px-2.5 py-1.5 bg-[#1f2937] hover:bg-[#86a84e] text-[#9ca3af] hover:text-[#141715] border border-[#374151] hover:border-[#86a84e] text-[10px] font-mono font-bold uppercase transition-colors cursor-pointer flex items-center gap-1"
+                                    title="Make this product the default active drop"
+                                  >
+                                    <StarIcon className="w-3 h-3" />
+                                    <span>Set Default</span>
+                                  </button>
+                                ) : (
+                                  <span className="px-2.5 py-1.5 bg-[#86a84e]/10 text-[#86a84e] border border-[#86a84e]/30 text-[10px] font-mono font-bold uppercase flex items-center gap-1">
+                                    <CheckIcon className="w-3 h-3" />
+                                    <span>Default Drop</span>
+                                  </span>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleToggleHideShowcaseItem(item.productId)
+                                  }
+                                  className={`p-1.5 border text-xs transition-colors cursor-pointer ${
+                                    item.hidden
+                                      ? "bg-red-950/40 text-red-400 border-red-800 hover:bg-red-900/40"
+                                      : "bg-[#1f2937] text-[#9ca3af] border-[#374151] hover:text-white"
+                                  }`}
+                                  title={
+                                    item.hidden
+                                      ? "Unhide from showcase tabs"
+                                      : "Hide from showcase tabs"
+                                  }
+                                >
+                                  {item.hidden ? (
+                                    <EyeOffIcon className="w-3.5 h-3.5" />
+                                  ) : (
+                                    <EyeIcon className="w-3.5 h-3.5" />
+                                  )}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleMoveShowcaseItem(index, "up")
+                                  }
+                                  disabled={isFirst}
+                                  className="p-1.5 bg-[#1f2937] disabled:opacity-30 disabled:cursor-not-allowed text-[#9ca3af] hover:text-white border border-[#374151] text-xs transition-colors cursor-pointer"
+                                  title="Move item up"
+                                >
+                                  <ChevronUpIcon className="w-3.5 h-3.5" />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleMoveShowcaseItem(index, "down")
+                                  }
+                                  disabled={isLast}
+                                  className="p-1.5 bg-[#1f2937] disabled:opacity-30 disabled:cursor-not-allowed text-[#9ca3af] hover:text-white border border-[#374151] text-xs transition-colors cursor-pointer"
+                                  title="Move item down"
+                                >
+                                  <ChevronDownIcon className="w-3.5 h-3.5" />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleRemoveShowcaseItem(item.productId)
+                                  }
+                                  className="p-1.5 bg-[#1f2937] hover:bg-red-950/50 text-[#9ca3af] hover:text-red-400 border border-[#374151] hover:border-red-900 text-xs transition-colors cursor-pointer"
+                                  title="Remove from showcase"
+                                >
+                                  <TrashIcon className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Inline Edit Form for Tab Label & Badge Kicker */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 pt-3 border-t border-[#374151]/50">
+                              <div>
+                                <label className="text-[9px] font-mono uppercase tracking-widest text-[#9ca3af] block mb-1">
+                                  Switcher Tab Label (Storefront Tab)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={item.tabLabel ?? ""}
+                                  onChange={(e) =>
+                                    handleUpdateShowcaseItemField(
+                                      item.productId,
+                                      "tabLabel",
+                                      e.target.value,
+                                    )
+                                  }
+                                  placeholder={prod?.name || "e.g. THE SHONA REPUBLIC (NEW DROP)"}
+                                  className="w-full bg-[#1f2937] border border-[#374151] px-2.5 py-1.5 text-white font-mono text-xs focus:outline-none focus:border-[#86a84e]"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="text-[9px] font-mono uppercase tracking-widest text-[#9ca3af] block mb-1">
+                                  Spotlight Card Badge Kicker
+                                </label>
+                                <input
+                                  type="text"
+                                  value={item.badge ?? ""}
+                                  onChange={(e) =>
+                                    handleUpdateShowcaseItemField(
+                                      item.productId,
+                                      "badge",
+                                      e.target.value,
+                                    )
+                                  }
+                                  placeholder={prod?.badge || "e.g. NEW DROP · HERITAGE ATELIER"}
+                                  className="w-full bg-[#1f2937] border border-[#374151] px-2.5 py-1.5 text-white font-mono text-xs focus:outline-none focus:border-[#86a84e]"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      })
+                    )}
+                  </div>
+                </div>
+
+                {/* 3. Hero Banner Image & Narrative Overrides */}
+                <div className="pt-4 border-t border-[#374151] space-y-4">
+                  <div>
+                    <h4 className="font-display text-sm font-bold uppercase text-white tracking-wide flex items-center gap-1.5">
+                      <SparklesIcon className="w-3.5 h-3.5 text-[#86a84e]" />
+                      Editorial Hero Banner & Spotlight Overrides
+                    </h4>
+                    <p className="text-[11px] text-[#9ca3af]">
+                      Configure high-resolution Cloudinary hero imagery and narrative story overrides for the default flagship drop.
+                    </p>
+                  </div>
+
+                  {/* Banner Hero Image */}
+                  <div>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-[#9ca3af] block mb-1">
+                      Hero Banner Image (Cloudinary CDN)
+                    </label>
+                    <ImageUploader
+                      value={settingsForm.featuredDrop?.imageUrl || ""}
+                      onChange={(url) => {
+                        const current =
+                          settingsForm.featuredDrop ||
+                          initialSettings.featuredDrop!
+                        setSettingsForm({
+                          ...settingsForm,
+                          featuredDrop: {
+                            ...current,
+                            imageUrl: url,
+                          },
+                        })
+                      }}
+                      folder="zimthreads/banners"
+                    />
+                  </div>
+
+                  {/* Custom Title Override */}
+                  <div>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-[#9ca3af] block mb-1">
+                      Spotlight Title Override (Optional)
+                    </label>
                     <input
-                      type="checkbox"
-                      checked={settingsForm.featuredDrop?.enabled ?? true}
+                      type="text"
+                      value={settingsForm.featuredDrop?.title || ""}
                       onChange={(e) => {
                         const current =
                           settingsForm.featuredDrop ||
@@ -3249,173 +3929,90 @@ export default function Dashboard() {
                           ...settingsForm,
                           featuredDrop: {
                             ...current,
-                            enabled: e.target.checked,
+                            title: e.target.value,
                           },
                         })
                       }}
-                      className="w-4 h-4 rounded text-[#86a84e] bg-[#111827] border-[#374151] focus:ring-0 focus:ring-offset-0"
+                      placeholder="e.g. THE &quot;SHONA REPUBLIC&quot; BOXY TEE"
+                      className="w-full bg-[#111827] border border-[#374151] px-3 py-2 text-white focus:outline-none focus:border-[#86a84e]"
                     />
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-white">
-                      {(settingsForm.featuredDrop?.enabled ?? true)
-                        ? "Active"
-                        : "Disabled"}
-                    </span>
-                  </label>
-                </div>
-
-                {/* Banner Hero Image */}
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-[#9ca3af] block mb-1">
-                    Hero Banner Image (Cloudinary CDN)
-                  </label>
-                  <ImageUploader
-                    value={settingsForm.featuredDrop?.imageUrl || ""}
-                    onChange={(url) => {
-                      const current =
-                        settingsForm.featuredDrop ||
-                        initialSettings.featuredDrop!
-                      setSettingsForm({
-                        ...settingsForm,
-                        featuredDrop: {
-                          ...current,
-                          imageUrl: url,
-                        },
-                      })
-                    }}
-                    folder="zimthreads/banners"
-                  />
-                </div>
-
-                {/* Linked Spotlight Product */}
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-[#9ca3af] block mb-1">
-                    Featured Spotlight Product (Homepage Showcase & Shop Banner)
-                  </label>
-                  <select
-                    value={settingsForm.featuredDrop?.productId || ""}
-                    onChange={(e) => {
-                      const current =
-                        settingsForm.featuredDrop ||
-                        initialSettings.featuredDrop!
-                      setSettingsForm({
-                        ...settingsForm,
-                        featuredDrop: {
-                          ...current,
-                          productId: e.target.value,
-                        },
-                      })
-                    }}
-                    className="w-full bg-[#111827] border border-[#374151] px-3 py-2 text-white focus:outline-none focus:border-[#86a84e]"
-                  >
-                    <option value="">
-                      -- Automatic Default (Zimbabwe '02' Heritage Jersey) --
-                    </option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} (Rs {p.price})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Custom Badge Override */}
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-[#9ca3af] block mb-1">
-                    Spotlight Badge Override (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={settingsForm.featuredDrop?.badge || ""}
-                    onChange={(e) => {
-                      const current =
-                        settingsForm.featuredDrop ||
-                        initialSettings.featuredDrop!
-                      setSettingsForm({
-                        ...settingsForm,
-                        featuredDrop: {
-                          ...current,
-                          badge: e.target.value,
-                        },
-                      })
-                    }}
-                    placeholder="e.g. HERITAGE ATELIER DROP"
-                    className="w-full bg-[#111827] border border-[#374151] px-3 py-2 text-white focus:outline-none focus:border-[#86a84e]"
-                  />
-                </div>
-
-                {/* Custom Title Override */}
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-[#9ca3af] block mb-1">
-                    Spotlight Title Override (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={settingsForm.featuredDrop?.title || ""}
-                    onChange={(e) => {
-                      const current =
-                        settingsForm.featuredDrop ||
-                        initialSettings.featuredDrop!
-                      setSettingsForm({
-                        ...settingsForm,
-                        featuredDrop: {
-                          ...current,
-                          title: e.target.value,
-                        },
-                      })
-                    }}
-                    placeholder="e.g. ZIMBABWE '02' HERITAGE KIT"
-                    className="w-full bg-[#111827] border border-[#374151] px-3 py-2 text-white focus:outline-none focus:border-[#86a84e]"
-                  />
-                </div>
-
-                {/* Custom Description Override */}
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-[#9ca3af] block mb-1">
-                    Spotlight Story / Description Override (Optional)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={settingsForm.featuredDrop?.description || ""}
-                    onChange={(e) => {
-                      const current =
-                        settingsForm.featuredDrop ||
-                        initialSettings.featuredDrop!
-                      setSettingsForm({
-                        ...settingsForm,
-                        featuredDrop: {
-                          ...current,
-                          description: e.target.value,
-                        },
-                      })
-                    }}
-                    placeholder="Custom narrative or craftsmanship story..."
-                    className="w-full bg-[#111827] border border-[#374151] px-3 py-2 text-white focus:outline-none focus:border-[#86a84e]"
-                  />
-                </div>
-
-                {/* Mini Preview Box */}
-                {settingsForm.featuredDrop?.imageUrl && (
-                  <div className="p-4 bg-[#111827] border border-[#374151]">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-[#9ca3af] mb-2">
-                      Live Shop Banner Preview
-                    </p>
-                    <div className="w-full max-h-48 overflow-hidden border border-[#374151] bg-[#141715]">
-                      <img
-                        src={settingsForm.featuredDrop.imageUrl}
-                        alt="Drop Preview"
-                        className="w-full h-auto max-h-48 object-cover"
-                      />
-                    </div>
                   </div>
-                )}
 
-                <button
-                  type="button"
-                  onClick={handleSaveSettings}
-                  className="w-full py-3 bg-[#86a84e] hover:bg-[#97bd59] text-[#141715] font-display font-extrabold uppercase tracking-widest text-xs transition-colors cursor-pointer shadow-md"
-                >
-                  Save Hero Banner & Sync to Cloud
-                </button>
+                  {/* Custom Badge Override */}
+                  <div>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-[#9ca3af] block mb-1">
+                      Spotlight Badge Override (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.featuredDrop?.badge || ""}
+                      onChange={(e) => {
+                        const current =
+                          settingsForm.featuredDrop ||
+                          initialSettings.featuredDrop!
+                        setSettingsForm({
+                          ...settingsForm,
+                          featuredDrop: {
+                            ...current,
+                            badge: e.target.value,
+                          },
+                        })
+                      }}
+                      placeholder="e.g. NEW DROP · HERITAGE ATELIER"
+                      className="w-full bg-[#111827] border border-[#374151] px-3 py-2 text-white focus:outline-none focus:border-[#86a84e]"
+                    />
+                  </div>
+
+                  {/* Custom Description Override */}
+                  <div>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-[#9ca3af] block mb-1">
+                      Spotlight Story / Description Override (Optional)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={settingsForm.featuredDrop?.description || ""}
+                      onChange={(e) => {
+                        const current =
+                          settingsForm.featuredDrop ||
+                          initialSettings.featuredDrop!
+                        setSettingsForm({
+                          ...settingsForm,
+                          featuredDrop: {
+                            ...current,
+                            description: e.target.value,
+                          },
+                        })
+                      }}
+                      placeholder="Custom narrative or craftsmanship story..."
+                      className="w-full bg-[#111827] border border-[#374151] px-3 py-2 text-white focus:outline-none focus:border-[#86a84e]"
+                    />
+                  </div>
+
+                  {/* Mini Preview Box */}
+                  {settingsForm.featuredDrop?.imageUrl && (
+                    <div className="p-4 bg-[#111827] border border-[#374151]">
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-[#9ca3af] mb-2">
+                        Live Shop Banner Preview
+                      </p>
+                      <div className="w-full max-h-48 overflow-hidden border border-[#374151] bg-[#141715]">
+                        <img
+                          src={settingsForm.featuredDrop.imageUrl}
+                          alt="Drop Preview"
+                          className="w-full h-auto max-h-48 object-cover"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleSaveSettings}
+                    className="w-full py-3 bg-[#86a84e] hover:bg-[#97bd59] text-[#141715] font-display font-extrabold uppercase tracking-widest text-xs transition-colors cursor-pointer shadow-md flex items-center justify-center gap-2"
+                  >
+                    <SparklesIcon className="w-4 h-4" />
+                    <span>Save Flagship Showcase & Sync to Cloud</span>
+                  </button>
+                </div>
               </div>
 
               <form

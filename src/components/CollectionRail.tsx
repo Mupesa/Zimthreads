@@ -1,6 +1,8 @@
 import React, { useRef } from "react"
 import { Link, useRouter } from "@/router"
 import { ArrowRightIcon } from "@/components/Icons"
+import { useStore } from "@/store/StoreContext"
+import { curatedRackCollection } from "@/store/seedData"
 
 interface CollectionRailProps {
   onSelectSpotlight?: () => void
@@ -27,7 +29,12 @@ export default function CollectionRail({
   onSelectCategory,
 }: CollectionRailProps) {
   const { navigate } = useRouter()
+  const { settings } = useStore()
   const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const curatedTitle =
+    settings.curatedRackName?.trim() || curatedRackCollection.name
+  const curatedSubtitle =
+    settings.curatedRackTagline?.trim() || curatedRackCollection.tagline
 
   const capsules: CapsuleItem[] = [
     {
@@ -54,6 +61,17 @@ export default function CollectionRail({
       alt: "The Paddock Archive Vintage Motorsport Racing Jackets",
       actionType: "link",
       href: "/collection/racing-jackets",
+    },
+    {
+      id: "capsule-curated-rack",
+      title: curatedTitle,
+      subtitle: curatedSubtitle,
+      pill: "CURATED COLLECTION · 12 PIECES",
+      pricing: "From Rs 550 — Rs 850",
+      imageUrl: curatedRackCollection.heroImage,
+      alt: curatedTitle,
+      actionType: "link",
+      href: "/collection/curated-rack",
     },
     {
       id: "capsule-streetwear",

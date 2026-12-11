@@ -1,6 +1,7 @@
 import React from "react"
 import { ArrowRightIcon } from "@/components/Icons"
-import { FeaturedDropBanner } from "@/store/seedData"
+import { FeaturedDropBanner, defaultShowcaseItems } from "@/store/seedData"
+import { useStore } from "@/store/StoreContext"
 
 interface ShopHeroProps {
   banner?: FeaturedDropBanner
@@ -13,10 +14,29 @@ export default function ShopHero({
   onScrollToSpotlight,
   onScrollToCatalog,
 }: ShopHeroProps) {
-  // Use the new LLICYLAND high-fashion editorial hero image
-  // Strict requirement: Use the uploaded high-fashion LLICYLAND editorial hero photo
+  const { products, settings } = useStore()
+  const activeBanner = banner || settings?.featuredDrop
+
+  // Use configured banner image or fallback to editorial hero photo
   const heroImage =
+    activeBanner?.imageUrl ||
     "https://res.cloudinary.com/pwranjbq/image/upload/f_auto,q_auto/v1792407895/zimthreads/banners/wjn81t1rzt0h6boikoxd.jpg"
+
+  const showcaseList =
+    Array.isArray(activeBanner?.showcaseItems) &&
+    activeBanner.showcaseItems.length > 0
+      ? activeBanner.showcaseItems
+      : defaultShowcaseItems
+
+  // Check if showcase is enabled and has at least 1 visible catalog product
+  const hasVisibleDrop = Boolean(
+    activeBanner?.enabled !== false &&
+      showcaseList.some(
+        (item) =>
+          !item.hidden &&
+          products.some((p) => p.id === item.productId && !p.hidden),
+      ),
+  )
 
   const handleScrollToSpotlight = () => {
     if (onScrollToSpotlight) {
@@ -90,13 +110,15 @@ export default function ShopHero({
 
           {/* Clean Action Buttons */}
           <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              onClick={handleScrollToSpotlight}
-              className="px-4 py-2 sm:px-5 sm:py-3 bg-[#86a84e] hover:bg-[#97bd59] text-[#0a0c0b] font-display text-[10px] sm:text-xs font-black tracking-widest uppercase transition-all shadow-lg hover:shadow-[#86a84e]/20 flex items-center gap-1.5 sm:gap-2 cursor-pointer"
-            >
-              <span>FEATURED DROP</span>
-              <ArrowRightIcon className="w-3 sm:w-3.5 h-3 sm:h-3.5" />
-            </button>
+            {hasVisibleDrop && (
+              <button
+                onClick={handleScrollToSpotlight}
+                className="px-4 py-2 sm:px-5 sm:py-3 bg-[#86a84e] hover:bg-[#97bd59] text-[#0a0c0b] font-display text-[10px] sm:text-xs font-black tracking-widest uppercase transition-all shadow-lg hover:shadow-[#86a84e]/20 flex items-center gap-1.5 sm:gap-2 cursor-pointer"
+              >
+                <span>FEATURED DROP</span>
+                <ArrowRightIcon className="w-3 sm:w-3.5 h-3 sm:h-3.5" />
+              </button>
+            )}
 
             <button
               onClick={handleScrollToCatalog}

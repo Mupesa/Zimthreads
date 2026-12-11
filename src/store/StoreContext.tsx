@@ -23,6 +23,7 @@ import {
   initialBlogPosts,
   initialInquiries,
   initialSettings,
+  defaultShowcaseItems,
   heritageBraceletProduct,
 } from "./seedData"
 
@@ -167,7 +168,7 @@ export interface StoreContextType {
   addProduct: (product: Omit<Product, "id">) => Product
   updateProduct: (id: string, product: Partial<Product>) => void
   updateProductsBatch: (
-    updates: { id: string changes: Partial<Product> }[],
+    updates: { id: string; changes: Partial<Product> }[],
   ) => void
   deleteProduct: (id: string) => void
 
@@ -481,11 +482,23 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
     const isOldHardcoded =
       rawAnnouncement ===
       "FREE ISLANDWIDE DELIVERY ON ORDERS OVER RS 1,500 ⚡ SNEAKER RESTORATION ATELIER OPEN"
+
+    const baseDrop = loaded?.featuredDrop || initialSettings.featuredDrop
+    const showcaseItems =
+      Array.isArray(baseDrop?.showcaseItems) && baseDrop.showcaseItems.length > 0
+        ? baseDrop.showcaseItems
+        : defaultShowcaseItems
+
     return {
       ...initialSettings,
       ...loaded,
       announcementText: isOldHardcoded ? "" : (rawAnnouncement ?? ""),
-      featuredDrop: loaded.featuredDrop || initialSettings.featuredDrop,
+      featuredDrop: baseDrop
+        ? {
+            ...baseDrop,
+            showcaseItems,
+          }
+        : initialSettings.featuredDrop,
     }
   })
   const [cart, setCart] = useState<CartItem[]>(() =>
@@ -702,6 +715,31 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
         Object.keys(cloudSettings).length > 0
       ) {
         setSettings((prev) => {
+          const cloudFeaturedDrop = cloudSettings.featuredDrop
+          const prevFeaturedDrop =
+            prev.featuredDrop || initialSettings.featuredDrop
+
+          const resolvedShowcaseItems =
+            Array.isArray(cloudFeaturedDrop?.showcaseItems) &&
+            cloudFeaturedDrop.showcaseItems.length > 0
+              ? cloudFeaturedDrop.showcaseItems
+              : Array.isArray(prevFeaturedDrop?.showcaseItems) &&
+                  prevFeaturedDrop.showcaseItems.length > 0
+                ? prevFeaturedDrop.showcaseItems
+                : defaultShowcaseItems
+
+          const mergedFeaturedDrop = cloudFeaturedDrop
+            ? {
+                ...cloudFeaturedDrop,
+                showcaseItems: resolvedShowcaseItems,
+              }
+            : prevFeaturedDrop
+              ? {
+                  ...prevFeaturedDrop,
+                  showcaseItems: resolvedShowcaseItems,
+                }
+              : initialSettings.featuredDrop
+
           const next = {
             ...prev,
             ...cloudSettings,
@@ -712,10 +750,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
                   ? ""
                   : cloudSettings.announcementText
                 : (prev.announcementText ?? ""),
-            featuredDrop:
-              cloudSettings.featuredDrop ||
-              prev.featuredDrop ||
-              initialSettings.featuredDrop,
+            featuredDrop: mergedFeaturedDrop,
           }
           settingsRef.current = next
           return next
@@ -1156,7 +1191,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
   }
 
   const updateProductsBatch = (
-    updates: { id: string changes: Partial<Product> }[],
+    updates: { id: string; changes: Partial<Product> }[],
   ) => {
     const map = new Map(updates.map((u) => [u.id, u.changes]))
     const next = productsRef.current.map((p) => {
@@ -1431,21 +1466,13 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
 
   // Aggregated Customers calculation
   const customers = useMemo<CustomerSummary[]>(() => {
-    const customerMap = new Map<string, {
-      name: string
-      email: string
-      phone: string
-      bookingsCount: number
-      ordersCount: number
-      totalSpent: number
-      joinedDate: string
-    }>()
+    const customerMap = new Map<string, CustomerSummary>()
 
     // From bookings (excluding cancelled bookings)
     ;(bookings || []).forEach((b) => {
       const key = (b.email || b.customer || "").toLowerCase()
       if (!key) return
-      const existing = customerMap.get(key) || {
+      const existing: CustomerSummary = customerMap.get(key) || {
         name: b.customer || "Anonymous",
         email: b.email || "",
         phone: b.phone || "",
@@ -1453,6 +1480,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
         ordersCount: 0,
         totalSpent: 0,
         joinedDate: (b.createdAt || new Date().toISOString()).split("T")[0],
+        status: "New",
       }
       existing.bookingsCount += 1
       if (b.status !== "Cancelled") {
@@ -1465,7 +1493,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
     ;(orders || []).forEach((o) => {
       const key = (o.email || o.customer || "").toLowerCase()
       if (!key) return
-      const existing = customerMap.get(key) || {
+      const existing: CustomerSummary = customerMap.get(key) || {
         name: o.customer || "Anonymous",
         email: o.email || "",
         phone: o.phone || "",
@@ -1473,6 +1501,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
         ordersCount: 0,
         totalSpent: 0,
         joinedDate: (o.createdAt || new Date().toISOString()).split("T")[0],
+        status: "New",
       }
       existing.ordersCount += 1
       if (o.status !== "Cancelled") {
@@ -1485,7 +1514,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
     ;(customCustomers || []).forEach((c) => {
       const key = (c.email || c.name || "").toLowerCase()
       if (!key) return
-      const existing = customerMap.get(key) || {
+      const existing: CustomerSummary = customerMap.get(key) || {
         id: c.id,
         name: c.name || "Anonymous",
         email: c.email || "",

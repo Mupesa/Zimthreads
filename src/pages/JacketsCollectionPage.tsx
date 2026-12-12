@@ -159,9 +159,12 @@ export default function JacketsCollectionPage() {
                 </div>
 
                 {/* Product Info: Name and Price */}
-                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                <div
+                  onClick={() => setSelectedProduct(p)}
+                  className="p-3.5 sm:p-5 flex-1 flex flex-col justify-between cursor-pointer sm:cursor-default"
+                >
                   <div>
-                    <div className="flex items-center justify-between text-[10px] font-mono text-[#6b7280] uppercase tracking-wider mb-1.5">
+                    <div className="hidden sm:flex items-center justify-between text-[10px] font-mono text-[#6b7280] uppercase tracking-wider mb-1.5">
                       <span>
                         Edition {editionNumber} / {jacketProducts.length}
                       </span>
@@ -175,15 +178,15 @@ export default function JacketsCollectionPage() {
                     {/* Jacket Name */}
                     <h2
                       onClick={() => setSelectedProduct(p)}
-                      className="font-display text-base sm:text-lg font-extrabold uppercase text-[#1a1a1a] leading-tight hover:text-[#4a5c2d] transition-colors cursor-pointer mb-2 line-clamp-2"
+                      className="font-display text-sm sm:text-lg font-extrabold uppercase text-[#1a1a1a] leading-tight hover:text-[#4a5c2d] transition-colors cursor-pointer mb-1 sm:mb-2 line-clamp-1 sm:line-clamp-2"
                       title={p.name}
                     >
                       {p.name}
                     </h2>
 
                     {/* Price and Inline Description Trigger */}
-                    <div className="flex items-baseline justify-between pt-1">
-                      <span className="font-display text-lg sm:text-xl font-bold text-[#1a1a1a]">
+                    <div className="flex items-baseline justify-between pt-0.5 sm:pt-1">
+                      <span className="font-display text-base sm:text-xl font-bold text-[#1a1a1a]">
                         Rs {p.price}
                       </span>
                       <button
@@ -192,7 +195,7 @@ export default function JacketsCollectionPage() {
                           e.stopPropagation()
                           toggleDescription(p.id)
                         }}
-                        className="text-[10px] font-bold uppercase tracking-wider text-[#4a5c2d] hover:text-[#1a1a1a] transition-colors cursor-pointer"
+                        className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider text-[#4a5c2d] hover:text-[#1a1a1a] transition-colors cursor-pointer"
                       >
                         {isExpanded ? "Hide Description ▴" : "Description ▾"}
                       </button>
@@ -200,7 +203,7 @@ export default function JacketsCollectionPage() {
 
                     {/* Expandable Description when toggled */}
                     {isExpanded && (
-                      <div className="mt-3 pt-3 border-t border-[#f5f2ec] text-xs text-[#6b7280] leading-relaxed">
+                      <div className="hidden sm:block mt-3 pt-3 border-t border-[#f5f2ec] text-xs text-[#6b7280] leading-relaxed">
                         <p className="mb-2 whitespace-pre-line">
                           {p.description}
                         </p>
@@ -211,12 +214,12 @@ export default function JacketsCollectionPage() {
                     )}
                   </div>
 
-                  {/* Primary Press Action */}
-                  <div className="pt-4 mt-3 border-t border-[#f5f2ec]">
+                  {/* Primary Press Action (desktop only) */}
+                  <div className="hidden sm:block pt-4 mt-3 border-t border-[#f5f2ec]">
                     <button
                       type="button"
                       onClick={() => setSelectedProduct(p)}
-                      className="w-full py-2.5 bg-[#1a1a1a] hover:bg-[#4a5c2d] text-white text-[10px] sm:text-[11px] font-bold uppercase tracking-widest transition-colors cursor-pointer text-center"
+                      className="w-full py-2.5 bg-[#1a1a1a] hover:bg-[#4a5c2d] text-white text-[11px] font-bold uppercase tracking-widest transition-colors cursor-pointer text-center"
                     >
                       View Details & Sizes
                     </button>

@@ -276,35 +276,35 @@ export default function Shop() {
                     <div className="absolute inset-0 bg-gradient-to-t from-[#111827] via-transparent to-transparent opacity-80" />
                   </div>
 
-                  <div className="p-3 sm:p-4">
-                    <div className="flex items-center justify-between mb-1">
-                      <p className="text-[9px] sm:text-[10px] font-bold tracking-[0.25em] uppercase text-[#86a84e]">
+                  <div className="p-2.5 sm:p-4">
+                    <div className="hidden sm:flex items-center justify-between mb-1">
+                      <p className="text-[10px] font-bold tracking-[0.25em] uppercase text-[#86a84e]">
                         Curated Capsule
                       </p>
-                      <span className="text-[8px] sm:text-[9px] font-mono text-[#9ca3af] uppercase">
+                      <span className="text-[9px] font-mono text-[#9ca3af] uppercase">
                         Limited Drop
                       </span>
                     </div>
-                    <h3 className="font-display font-bold text-xs sm:text-sm text-white mb-1 leading-snug group-hover:text-[#86a84e] transition-colors line-clamp-2">
+                    <h3 className="font-display font-bold text-xs sm:text-sm text-white mb-0.5 sm:mb-1 leading-snug group-hover:text-[#86a84e] transition-colors line-clamp-1 sm:line-clamp-2">
                       {racingJacketsCollection.name}
                     </h3>
-                    <p className="text-[10px] sm:text-[11px] text-[#9ca3af] line-clamp-2 leading-relaxed">
+                    <p className="hidden sm:block text-[11px] text-[#9ca3af] line-clamp-2 leading-relaxed">
                       {racingJacketsCollection.tagline}
                     </p>
                   </div>
                 </div>
 
-                <div className="p-3 sm:p-4 pt-0">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pt-2 border-t border-[#374151]">
+                <div className="p-2.5 sm:p-4 pt-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pt-1.5 sm:pt-2 border-t border-[#374151]">
                     <div>
-                      <span className="block text-[8px] font-mono uppercase text-[#9ca3af] tracking-wider">
+                      <span className="hidden sm:block text-[8px] font-mono uppercase text-[#9ca3af] tracking-wider">
                         Starting At
                       </span>
-                      <span className="font-display text-base sm:text-lg font-bold text-white">
+                      <span className="font-display text-sm sm:text-lg font-bold text-white">
                         From Rs {minJacketPrice}
                       </span>
                     </div>
-                    <span onClick={(e) => e.stopPropagation()}>
+                    <span className="hidden sm:inline-block" onClick={(e) => e.stopPropagation()}>
                       <Link
                         to="/collection/racing-jackets"
                         className="w-full sm:w-auto px-2.5 py-1.5 sm:py-1 bg-[#86a84e] text-black text-[9px] sm:text-[10px] font-black tracking-widest uppercase hover:bg-[#9cc45e] transition-colors text-center inline-flex items-center justify-center gap-1 cursor-pointer"
@@ -340,35 +340,35 @@ export default function Shop() {
                     <div className="absolute inset-0 bg-gradient-to-t from-[#1c1917] via-transparent to-transparent opacity-80" />
                   </div>
 
-                  <div className="p-3 sm:p-4">
-                    <div className="flex items-center justify-between mb-1">
-                      <p className="text-[9px] sm:text-[10px] font-bold tracking-[0.22em] uppercase text-[#86a84e]">
+                  <div className="p-2.5 sm:p-4">
+                    <div className="hidden sm:flex items-center justify-between mb-1">
+                      <p className="text-[10px] font-bold tracking-[0.22em] uppercase text-[#86a84e]">
                         Curated Collection
                       </p>
-                      <span className="text-[8px] sm:text-[9px] font-mono text-[#9ca3af] uppercase">
+                      <span className="text-[9px] font-mono text-[#9ca3af] uppercase">
                         Non-Zimthreads
                       </span>
                     </div>
-                    <h3 className="font-display font-bold text-xs sm:text-sm text-white mb-1 leading-snug group-hover:text-[#86a84e] transition-colors line-clamp-2">
+                    <h3 className="font-display font-bold text-xs sm:text-sm text-white mb-0.5 sm:mb-1 leading-snug group-hover:text-[#86a84e] transition-colors line-clamp-1 sm:line-clamp-2">
                       {curatedName}
                     </h3>
-                    <p className="text-[10px] sm:text-[11px] text-[#9ca3af] line-clamp-2 leading-relaxed">
+                    <p className="hidden sm:block text-[11px] text-[#9ca3af] line-clamp-2 leading-relaxed">
                       {curatedTagline}
                     </p>
                   </div>
                 </div>
 
-                <div className="p-3 sm:p-4 pt-0">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pt-2 border-t border-[#374151]">
+                <div className="p-2.5 sm:p-4 pt-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pt-1.5 sm:pt-2 border-t border-[#374151]">
                     <div>
-                      <span className="block text-[8px] font-mono uppercase text-[#9ca3af] tracking-wider">
+                      <span className="hidden sm:block text-[8px] font-mono uppercase text-[#9ca3af] tracking-wider">
                         Starting At
                       </span>
-                      <span className="font-display text-base sm:text-lg font-bold text-white">
+                      <span className="font-display text-sm sm:text-lg font-bold text-white">
                         From Rs {minCuratedPrice}
                       </span>
                     </div>
-                    <span onClick={(e) => e.stopPropagation()}>
+                    <span className="hidden sm:inline-block" onClick={(e) => e.stopPropagation()}>
                       <Link
                         to="/collection/curated-rack"
                         className="w-full sm:w-auto px-2.5 py-1.5 sm:py-1 bg-[#86a84e] text-black text-[9px] sm:text-[10px] font-black tracking-widest uppercase hover:bg-[#9cc45e] transition-colors text-center inline-flex items-center justify-center gap-1 cursor-pointer"
@@ -456,31 +456,31 @@ export default function Shop() {
                       </span>
                     )}
                   </div>
-                  <div className="p-3 sm:p-4">
-                    <div className="flex items-center justify-between mb-1">
-                      <p className="text-[9px] sm:text-[10px] font-semibold tracking-widest uppercase text-[#4a5c2d]">
+                  <div className="p-2.5 sm:p-4">
+                    <div className="hidden sm:flex items-center justify-between mb-1">
+                      <p className="text-[10px] font-semibold tracking-widest uppercase text-[#4a5c2d]">
                         {p.category}
                       </p>
                       {p.views && p.views.length > 2 ? (
-                        <span className="text-[8px] sm:text-[9px] text-[#4a5c2d] font-bold">
+                        <span className="text-[9px] text-[#4a5c2d] font-bold">
                           {p.views.length} Styles
                         </span>
                       ) : p.sizes ? (
-                        <span className="text-[8px] sm:text-[9px] text-[#9ca3af]">
+                        <span className="text-[9px] text-[#9ca3af]">
                           {p.sizes.length}{" "}
                           {p.sizes.length === 1 ? "Option" : "Sizes"}
                         </span>
                       ) : null}
                     </div>
-                    <h3 className="font-semibold text-xs sm:text-sm text-[#1a1a1a] mb-1.5 leading-snug group-hover:text-[#4a5c2d] transition-colors line-clamp-2">
+                    <h3 className="font-semibold text-xs sm:text-sm text-[#1a1a1a] mb-0.5 sm:mb-1.5 leading-snug group-hover:text-[#4a5c2d] transition-colors line-clamp-1 sm:line-clamp-2">
                       {p.name}
                     </h3>
                     {p.sizes && p.sizes.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-1.5">
+                      <div className="hidden sm:flex flex-wrap gap-1 mt-1.5">
                         {p.sizes.map((s) => (
                           <span
                             key={s}
-                            className="px-1.5 py-0.5 text-[8px] sm:text-[9px] font-bold border border-[#e5e1d8] bg-[#fbf9f6] text-[#6b7280]"
+                            className="px-1.5 py-0.5 text-[9px] font-bold border border-[#e5e1d8] bg-[#fbf9f6] text-[#6b7280]"
                           >
                             {s}
                           </span>
@@ -490,13 +490,13 @@ export default function Shop() {
                   </div>
                 </div>
 
-                <div className="p-3 sm:p-4 pt-0">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pt-2 border-t border-[#f5f2ec]">
+                <div className="p-2.5 sm:p-4 pt-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pt-1.5 sm:pt-2 border-t border-[#f5f2ec]">
                     <div>
                       {p.priceOptions && p.priceOptions.length > 0 ? (
                         <div>
                           {p.priceOptions.some((opt) => opt.active) ? (
-                            <span className="font-display text-base sm:text-lg font-bold text-[#1a1a1a]">
+                            <span className="font-display text-sm sm:text-lg font-bold text-[#1a1a1a]">
                               Rs{" "}
                               {Math.min(
                                 ...p.priceOptions
@@ -515,7 +515,7 @@ export default function Shop() {
                           )}
                         </div>
                       ) : (
-                        <span className="font-display text-base sm:text-lg font-bold text-[#1a1a1a]">
+                        <span className="font-display text-sm sm:text-lg font-bold text-[#1a1a1a]">
                           Rs {p.price}
                         </span>
                       )}
@@ -528,7 +528,7 @@ export default function Shop() {
                           p.priceOptions.length > 0 &&
                           !p.priceOptions.some((opt) => opt.active))
                       }
-                      className="w-full sm:w-auto px-2.5 py-1.5 sm:py-1 bg-[#4a5c2d] text-[#f5f2ec] text-[9px] sm:text-[10px] font-bold tracking-widest uppercase hover:bg-[#5a7038] disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-center cursor-pointer"
+                      className="hidden sm:inline-block w-auto px-2.5 py-1 bg-[#4a5c2d] text-[#f5f2ec] text-[10px] font-bold tracking-widest uppercase hover:bg-[#5a7038] disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-center cursor-pointer"
                     >
                       {p.isPresale
                         ? "PRESALE"

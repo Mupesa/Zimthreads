@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react"
+import React, { useState, useMemo, useEffect, useRef } from "react"
 import { Link } from "@/router"
 import { useStore } from "@/store/StoreContext"
 import { Product, curatedRackCollection } from "@/store/seedData"
@@ -16,6 +16,26 @@ export default function CuratedRackPage() {
   const [activeTag, setActiveTag] = useState<string>("All")
   const [searchQuery, setSearchQuery] = useState<string>("")
   const [sortBy, setSortBy] = useState<SortOption>("featured")
+  const [showFilters, setShowFilters] = useState<boolean>(true)
+  const lastScrollYRef = useRef<number>(0)
+
+  useEffect(() => {
+    const onScroll = () => {
+      const currentY = window.scrollY
+      if (currentY < 160) {
+        setShowFilters(true)
+        lastScrollYRef.current = currentY
+        return
+      }
+      const delta = currentY - lastScrollYRef.current
+      if (Math.abs(delta) < 8) return
+      setShowFilters(delta < 0)
+      lastScrollYRef.current = currentY
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [])
 
   const liveSelectedProduct = useMemo(() => {
     if (!selectedProduct) return null
@@ -130,7 +150,13 @@ export default function CuratedRackPage() {
       </section>
 
       {/* ===================== FILTER & SCROLL TOOLBAR ===================== */}
-      <section className="sticky top-14 z-20 bg-[#f5f2ec]/95 backdrop-blur-sm border-b border-[#e5e1d8]">
+      <section
+        className={`sticky top-16 z-20 bg-[#f5f2ec]/95 backdrop-blur-sm border-b border-[#e5e1d8] transition-all duration-300 ease-out will-change-transform ${
+          showFilters
+            ? "translate-y-0 opacity-100"
+            : "-translate-y-full opacity-0 pointer-events-none"
+        }`}
+      >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {availableTags.map((tag) => (

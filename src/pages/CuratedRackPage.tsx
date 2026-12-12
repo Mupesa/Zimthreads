@@ -193,7 +193,7 @@ export default function CuratedRackPage() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-7">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7">
             {filteredProducts.map((p, index) => {
               const pieceNumber = String(index + 1).padStart(2, "0")
               const hasBackView = Boolean(p.images && p.images.length > 1)
@@ -232,55 +232,55 @@ export default function CuratedRackPage() {
                         />
                       )}
 
-                      {/* Top Left Badge */}
+                      {/* Top Left Badge (desktop only) */}
                       {p.badge && (
-                        <span className="absolute top-2.5 left-2.5 bg-[#111827]/90 text-[#86a84e] border border-[#86a84e]/40 text-[8px] sm:text-[9px] font-extrabold uppercase tracking-widest px-2 py-0.5 z-10">
+                        <span className="hidden sm:inline-block absolute top-2.5 left-2.5 bg-[#111827]/90 text-[#86a84e] border border-[#86a84e]/40 text-[9px] font-extrabold uppercase tracking-widest px-2 py-0.5 z-10">
                           {p.badge}
                         </span>
                       )}
 
-                      {/* Top Right Piece Index */}
-                      <span className="absolute top-2.5 right-2.5 bg-white/90 text-[#1a1a1a] text-[9px] font-mono font-bold px-2 py-0.5 z-10">
+                      {/* Top Right Piece Index (desktop only) */}
+                      <span className="hidden sm:inline-block absolute top-2.5 right-2.5 bg-white/90 text-[#1a1a1a] text-[9px] font-mono font-bold px-2 py-0.5 z-10">
                         #{pieceNumber}
                       </span>
 
-                      {/* Bottom Left Front/Back Indicator */}
+                      {/* Bottom Left Front/Back Indicator (kept on mobile & desktop) */}
                       {hasBackView && (
-                        <span className="absolute bottom-2.5 left-2.5 bg-black/75 text-white text-[8px] sm:text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 z-10">
+                        <span className="absolute bottom-2.5 left-2.5 bg-black/75 text-white text-[9px] font-mono uppercase tracking-wider px-2.5 py-1 z-10">
                           Front / Back
                         </span>
                       )}
 
-                      {/* Bottom Right Stock Notice */}
+                      {/* Bottom Right Stock Notice (desktop only; hidden on mobile) */}
                       {isSoldOut ? (
-                        <span className="absolute bottom-2.5 right-2.5 bg-red-600 text-white text-[8px] sm:text-[9px] font-bold uppercase px-2 py-0.5 z-10">
+                        <span className="hidden sm:inline-block absolute bottom-2.5 right-2.5 bg-red-600 text-white text-[9px] font-bold uppercase px-2 py-0.5 z-10">
                           Sold Out
                         </span>
                       ) : p.stock === 1 ? (
-                        <span className="absolute bottom-2.5 right-2.5 bg-amber-600 text-white text-[8px] sm:text-[9px] font-bold uppercase px-2 py-0.5 z-10">
+                        <span className="hidden sm:inline-block absolute bottom-2.5 right-2.5 bg-amber-600 text-white text-[9px] font-bold uppercase px-2 py-0.5 z-10">
                           1-of-1 Piece
                         </span>
                       ) : p.stock <= 4 ? (
-                        <span className="absolute bottom-2.5 right-2.5 bg-amber-600 text-white text-[8px] sm:text-[9px] font-bold uppercase px-2 py-0.5 z-10">
+                        <span className="hidden sm:inline-block absolute bottom-2.5 right-2.5 bg-amber-600 text-white text-[9px] font-bold uppercase px-2 py-0.5 z-10">
                           {p.stock} Left
                         </span>
                       ) : null}
                     </div>
 
-                    {/* Card Details */}
-                    <div className="p-3.5 sm:p-5">
-                      <div className="flex items-center justify-between gap-2 text-[9px] sm:text-[10px] font-mono text-[#6b7280] uppercase tracking-wider mb-1">
+                    {/* Card Details (desktop only; mobile shows only price below) */}
+                    <div className="hidden sm:block p-5">
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-[#6b7280] uppercase tracking-wider mb-1">
                         <span>{p.tag || "Curated Select"}</span>
                         <span>
                           {isSoldOut ? "Out of Stock" : `${p.stock} in stock`}
                         </span>
                       </div>
 
-                      <h2 className="font-display text-sm sm:text-lg font-extrabold uppercase text-[#1a1a1a] leading-snug group-hover:text-[#4a5c2d] transition-colors line-clamp-2 mb-2">
+                      <h2 className="font-display text-lg font-extrabold uppercase text-[#1a1a1a] leading-snug group-hover:text-[#4a5c2d] transition-colors line-clamp-2 mb-2">
                         {p.name}
                       </h2>
 
-                      <p className="text-[11px] sm:text-xs text-[#6b7280] line-clamp-2 leading-relaxed mb-3">
+                      <p className="text-xs text-[#6b7280] line-clamp-2 leading-relaxed mb-3">
                         {p.description}
                       </p>
 
@@ -300,13 +300,13 @@ export default function CuratedRackPage() {
                     </div>
                   </div>
 
-                  {/* Price & Inspect CTA */}
-                  <div className="px-3.5 pb-3.5 sm:px-5 sm:pb-5 pt-2 border-t border-[#f5f2ec] flex items-center justify-between gap-2">
+                  {/* Price & Inspect CTA (mobile: price only; desktop: price + Inspect & Sizes button) */}
+                  <div className="px-4 py-3 sm:px-5 sm:pb-5 sm:pt-2 sm:border-t sm:border-[#f5f2ec] flex items-center justify-between gap-2">
                     <div>
-                      <span className="block text-[8px] font-mono uppercase text-[#9ca3af]">
+                      <span className="hidden sm:block text-[8px] font-mono uppercase text-[#9ca3af]">
                         Price
                       </span>
-                      <span className="font-display text-base sm:text-xl font-bold text-[#1a1a1a]">
+                      <span className="font-display text-lg sm:text-xl font-bold text-[#1a1a1a]">
                         Rs {p.price}
                       </span>
                     </div>
@@ -316,7 +316,7 @@ export default function CuratedRackPage() {
                         e.stopPropagation()
                         setSelectedProduct(p)
                       }}
-                      className="px-3 py-2 bg-[#1a1a1a] hover:bg-[#4a5c2d] text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-widest transition-colors cursor-pointer"
+                      className="hidden sm:inline-block px-3 py-2 bg-[#1a1a1a] hover:bg-[#4a5c2d] text-white text-[10px] font-bold uppercase tracking-widest transition-colors cursor-pointer"
                     >
                       {isSoldOut ? "View Piece" : "Inspect & Sizes"}
                     </button>

@@ -846,7 +846,7 @@ export const curatedRackProducts: Product[] = [
     tag: "Graphic Tees",
     description:
       "Black crewneck tee featuring a left-chest grey and neon-green star emblem with Pierre Cardin branding, paired with a bold full-back star and gothic typography print.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: [],
   },
   {
     id: "prod-rack-al-ayn-tee",
@@ -876,7 +876,7 @@ export const curatedRackProducts: Product[] = [
     tag: "Acid-Wash",
     description:
       "Washed slate-blue heavyweight crewneck tee with crisp white AL-AYN sunburst chest emblem and matching sleeve-cuff insignia.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: [],
   },
   {
     id: "prod-rack-orlando-magic-tee",
@@ -906,7 +906,7 @@ export const curatedRackProducts: Product[] = [
     tag: "Graphic Tees",
     description:
       "Washed burgundy-plum crewneck tee featuring a centered silver Orlando Magic basketball comet crest across the chest.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: [],
   },
   {
     id: "prod-rack-acid-utility-pocket-tee",
@@ -936,7 +936,7 @@ export const curatedRackProducts: Product[] = [
     tag: "Acid-Wash",
     description:
       "Charcoal black acid-wash tee detailed with a snap-flap chest utility pocket and rectangular woven patch.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: [],
   },
   {
     id: "prod-rack-reup-1917-tee",
@@ -966,7 +966,7 @@ export const curatedRackProducts: Product[] = [
     tag: "Graphic Tees",
     description:
       "Black graphic crewneck tee with distressed crimson graffiti script, white 'ESTABLISHED 1917' chest hit, and RE-UP inner collar tape.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: [],
   },
   {
     id: "prod-rack-wonka-collage-tee",
@@ -996,7 +996,7 @@ export const curatedRackProducts: Product[] = [
     tag: "Graphic Tees",
     description:
       "Jet black crewneck tee featuring a full-color multi-panel Wonka collage print across the front.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: [],
   },
   {
     id: "prod-rack-til-death-chucky-tee",
@@ -1012,7 +1012,7 @@ export const curatedRackProducts: Product[] = [
     tag: "Graphic Tees",
     description:
       "Black crewneck graphic tee with dripping crimson spray-paint heart framing Chucky & Tiffany and white horror-drip lettering.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: [],
   },
   {
     id: "prod-rack-getdanme-tan-tee",
@@ -1028,7 +1028,7 @@ export const curatedRackProducts: Product[] = [
     tag: "Acid-Wash",
     description:
       "Sun-faded camel tan vintage-wash crewneck tee finished with clean white 'GETDANME / ESTD 1999' chest typography.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: [],
   },
   {
     id: "prod-rack-gt2-olive-tee",
@@ -1044,7 +1044,7 @@ export const curatedRackProducts: Product[] = [
     tag: "Acid-Wash",
     description:
       "Marbled olive-sage acid-wash tee with crisp white 'GT2! / UTVDSMOTORS' left-chest print.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: [],
   },
   {
     id: "prod-rack-green-plaid-camp-shirt",
@@ -1060,7 +1060,7 @@ export const curatedRackProducts: Product[] = [
     tag: "Shirts & Polos",
     description:
       "Short-sleeve button-up camp-collar shirt in forest green and crisp white grid plaid with chest pocket detail.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: [],
   },
   {
     id: "prod-rack-jet-black-blank-tee",
@@ -1076,7 +1076,7 @@ export const curatedRackProducts: Product[] = [
     tag: "Essential Blanks",
     description:
       "Minimalist heavyweight solid jet-black crewneck tee with structured collar ribbing for everyday layering.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: [],
   },
   {
     id: "prod-rack-cream-blank-tee",
@@ -1092,7 +1092,7 @@ export const curatedRackProducts: Product[] = [
     tag: "Essential Blanks",
     description:
       "Clean heavyweight off-white cream crewneck tee with structured neckline and relaxed streetwear drape.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: [],
   },
 ]
 

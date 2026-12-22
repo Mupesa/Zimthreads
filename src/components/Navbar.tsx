@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Link, useLocation } from "@/router"
 import { useStore } from "@/store/StoreContext"
 import { BagIcon } from "@/components/Icons"
+import PromoDropBanner from "@/components/PromoDropBanner"
 
 const navLinks = [
   { label: "HOME", to: "/" },
@@ -20,6 +21,7 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40">
+      <PromoDropBanner variant="strip" />
       {settings?.announcementText && (
         <div className="bg-[#1a1a1a] text-[#f5f2ec] text-[10px] sm:text-[11px] font-bold py-1.5 px-4 text-center tracking-widest uppercase border-b border-[#374151]">
           {settings.announcementText}

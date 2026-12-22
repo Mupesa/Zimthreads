@@ -14,6 +14,7 @@ import {
   getWhatsAppUrl,
   openWhatsApp,
 } from "@/lib/whatsapp"
+import { getProductDiscount, formatPromoBadge } from "@/lib/promos"
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -25,6 +26,9 @@ export default function CartDrawer() {
     removeFromCart,
     updateCartQuantity,
     cartTotal,
+    cartOriginalTotal,
+    cartDiscountTotal,
+    promos,
     settings,
     createOrder,
   } = useStore()
@@ -286,9 +290,34 @@ export default function CartDrawer() {
                         +
                       </button>
                     </div>
-                    <span className="font-display font-bold text-sm text-[#1a1a1a]">
-                      Rs {(item.price * item.quantity).toFixed(0)}
-                    </span>
+                    <div className="text-right">
+                      {(() => {
+                        const { finalPrice, discountAmount, appliedPromo } =
+                          getProductDiscount(item.productId, item.price, promos)
+                        if (discountAmount > 0 && appliedPromo) {
+                          return (
+                            <div className="flex flex-col items-end">
+                              <span className="text-[9px] font-bold uppercase text-[#4a5c2d] bg-[#4a5c2d]/10 px-1.5 py-0.5 mb-0.5">
+                                PROMO {formatPromoBadge(appliedPromo)}
+                              </span>
+                              <div className="flex items-baseline gap-1.5">
+                                <span className="font-mono text-[11px] text-[#9ca3af] line-through">
+                                  Rs {(item.price * item.quantity).toFixed(0)}
+                                </span>
+                                <span className="font-display font-bold text-sm text-[#4a5c2d]">
+                                  Rs {(finalPrice * item.quantity).toFixed(0)}
+                                </span>
+                              </div>
+                            </div>
+                          )
+                        }
+                        return (
+                          <span className="font-display font-bold text-sm text-[#1a1a1a]">
+                            Rs {(item.price * item.quantity).toFixed(0)}
+                          </span>
+                        )
+                      })()}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -299,7 +328,29 @@ export default function CartDrawer() {
         {/* Drawer Footer */}
         {cart.length > 0 && (
           <div className="p-4 sm:p-6 bg-white border-t border-[#e5e1d8] space-y-3">
+            {cartDiscountTotal > 0 && (
+              <div className="bg-[#4a5c2d]/10 border border-[#4a5c2d]/30 px-3 py-2 text-[11px] font-bold text-[#4a5c2d] flex justify-between items-center uppercase tracking-wider">
+                <span>Promo Savings Applied</span>
+                <span className="font-mono">
+                  YOU SAVE RS {cartDiscountTotal.toFixed(0)}
+                </span>
+              </div>
+            )}
             <div className="space-y-1.5 text-xs text-[#6b7280]">
+              {cartDiscountTotal > 0 && (
+                <>
+                  <div className="flex justify-between">
+                    <span>Original Subtotal</span>
+                    <span className="font-mono line-through">
+                      Rs {cartOriginalTotal.toFixed(0)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[#4a5c2d] font-bold">
+                    <span>Promo Discount</span>
+                    <span>- Rs {cartDiscountTotal.toFixed(0)}</span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between">
                 <span>Subtotal</span>
                 <span className="font-semibold text-[#1a1a1a]">

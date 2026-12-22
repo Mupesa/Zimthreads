@@ -16,6 +16,7 @@ import {
   CartItem,
   Inquiry,
   StoreSettings,
+  DiscountPromo,
   initialProducts,
   initialServices,
   initialBookings,
@@ -26,6 +27,7 @@ import {
   defaultShowcaseItems,
   heritageBraceletProduct,
 } from "./seedData"
+import { getProductDiscount } from "../lib/promos"
 
 declare module "./seedData" {
   interface OrderItem {
@@ -134,7 +136,18 @@ export interface StoreContextType {
   ) => void
   clearCart: () => void
   cartTotal: number
+  cartOriginalTotal: number
+  cartDiscountTotal: number
   cartCount: number
+
+  // Promos
+  promos: DiscountPromo[]
+  addPromo: (
+    promo: Omit<DiscountPromo, "id" | "createdAt" | "updatedAt">,
+  ) => DiscountPromo
+  updatePromo: (id: string, promo: Partial<DiscountPromo>) => void
+  deletePromo: (id: string) => void
+  togglePromoActive: (id: string) => void
 
   // Booking actions
   addBooking: (
@@ -230,6 +243,7 @@ const STORAGE_KEYS = {
   CART: "zimthread_cart_v8",
   CUSTOM_CUSTOMERS: "zimthread_custom_customers_v8",
   SUBSCRIBERS: "zimthread_subscribers_v1",
+  PROMOS: "zimthread_promos_v1",
 }
 
 if (typeof window !== "undefined") {
@@ -530,6 +544,16 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
   )
   const subscribersRef = useRef<Subscriber[]>(subscribers)
 
+  const [promos, setPromos] = useState<DiscountPromo[]>(() =>
+    getStored<DiscountPromo[]>(STORAGE_KEYS.PROMOS, []),
+  )
+  const promosRef = useRef<DiscountPromo[]>(promos)
+
+  useEffect(() => {
+    promosRef.current = promos
+    setStored(STORAGE_KEYS.PROMOS, promos)
+  }, [promos])
+
   useEffect(() => {
     subscribersRef.current = subscribers
     setStored(STORAGE_KEYS.SUBSCRIBERS, subscribers)
@@ -606,6 +630,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
         inquiries: cloudInquiries,
         custom_customers: cloudCustomCustomers,
         subscribers: cloudSubscribers,
+        promos: cloudPromos,
       } = result.data
 
       if (Array.isArray(cloudProducts)) {
@@ -814,6 +839,10 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
           return merged
         })
       }
+      if (Array.isArray(cloudPromos)) {
+        setPromos(cloudPromos)
+        promosRef.current = cloudPromos
+      }
       setLastSyncedAt(new Date())
     } catch (err) {
       console.warn("[StoreContext] Could not fetch store data from cloud:", err)
@@ -977,13 +1006,88 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
 
   const clearCart = () => setCart([])
 
-  const cartTotal = useMemo(() => {
+  const cartOriginalTotal = useMemo(() => {
     return cart.reduce((sum, item) => sum + item.price * item.quantity, 0)
   }, [cart])
+
+  const cartTotal = useMemo(() => {
+    const now = new Date()
+    return cart.reduce((sum, item) => {
+      const { finalPrice } = getProductDiscount(
+        item.productId,
+        item.price,
+        promos,
+        now,
+      )
+      return sum + finalPrice * item.quantity
+    }, 0)
+  }, [cart, promos])
+
+  const cartDiscountTotal = useMemo(() => {
+    return Math.max(0, cartOriginalTotal - cartTotal)
+  }, [cartOriginalTotal, cartTotal])
 
   const cartCount = useMemo(() => {
     return cart.reduce((sum, item) => sum + item.quantity, 0)
   }, [cart])
+
+  // Promos CRUD
+  const addPromo = (
+    promoData: Omit<DiscountPromo, "id" | "createdAt" | "updatedAt">,
+  ): DiscountPromo => {
+    const nowIso = new Date().toISOString()
+    const newPromo: DiscountPromo = {
+      ...promoData,
+      id: `PRM-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 5).toUpperCase()}`,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    }
+    const next = [newPromo, ...promosRef.current]
+    promosRef.current = next
+    setPromos(next)
+    syncToCloud("promos", next)
+    showToast("Promo Created", `"${newPromo.title}" has been saved and synced.`)
+    return newPromo
+  }
+
+  const updatePromo = (id: string, updates: Partial<DiscountPromo>) => {
+    const next = promosRef.current.map((p) =>
+      p.id === id
+        ? { ...p, ...updates, updatedAt: new Date().toISOString() }
+        : p,
+    )
+    promosRef.current = next
+    setPromos(next)
+    syncToCloud("promos", next)
+    showToast("Promo Updated", "Promo settings have been updated.")
+  }
+
+  const deletePromo = (id: string) => {
+    const next = promosRef.current.filter((p) => p.id !== id)
+    promosRef.current = next
+    setPromos(next)
+    syncToCloud("promos", next)
+    showToast("Promo Deleted", "Promo has been removed.", "info")
+  }
+
+  const togglePromoActive = (id: string) => {
+    const target = promosRef.current.find((p) => p.id === id)
+    if (!target) return
+    const nextActive = !target.active
+    const next = promosRef.current.map((p) =>
+      p.id === id
+        ? { ...p, active: nextActive, updatedAt: new Date().toISOString() }
+        : p,
+    )
+    promosRef.current = next
+    setPromos(next)
+    syncToCloud("promos", next)
+    showToast(
+      nextActive ? "Promo Activated" : "Promo Paused",
+      `"${target.title}" is now ${nextActive ? "active" : "paused"}.`,
+      "info",
+    )
+  }
 
   // Bookings
   const addBooking = async (
@@ -1058,9 +1162,36 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
           } (x${i.quantity})`,
       )
       .join(", ")
+    const now = new Date()
+    const promoNames = new Set<string>()
+    const discountedItems = cart.map((item) => {
+      const { finalPrice, appliedPromo } = getProductDiscount(
+        item.productId,
+        item.price,
+        promosRef.current,
+        now,
+      )
+      if (appliedPromo) promoNames.add(appliedPromo.title)
+      return {
+        ...item,
+        originalPrice: item.price,
+        price: finalPrice,
+      }
+    })
+    const discountedSubtotal = discountedItems.reduce(
+      (sum, i) => sum + i.price * i.quantity,
+      0,
+    )
+    const originalSubtotal = cart.reduce(
+      (sum, i) => sum + i.price * i.quantity,
+      0,
+    )
+    const discountAmount = Math.max(0, originalSubtotal - discountedSubtotal)
     const totalAmount =
-      cartTotal +
-      (cartTotal >= settings.freeDeliveryThreshold ? 0 : settings.deliveryFee)
+      discountedSubtotal +
+      (discountedSubtotal >= settings.freeDeliveryThreshold
+        ? 0
+        : settings.deliveryFee)
 
     const newOrder: OrderItem = {
       id: `ORD-${randomNum}`,
@@ -1069,9 +1200,20 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
       phone: orderData.phone,
       address: orderData.address,
       city: orderData.city,
-      items: [...cart],
+      items: discountedItems,
       itemSummary: summary,
       totalAmount,
+      ...(discountAmount > 0
+        ? {
+            originalAmount:
+              originalSubtotal +
+              (originalSubtotal >= settings.freeDeliveryThreshold
+                ? 0
+                : settings.deliveryFee),
+            discountAmount,
+            promoName: Array.from(promoNames).join(", "),
+          }
+        : {}),
       paymentMethod: orderData.paymentMethod,
       paymentStatus: "Paid",
       status: "Processing",
@@ -1579,7 +1721,14 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
         updateCartQuantity,
         clearCart,
         cartTotal,
+        cartOriginalTotal,
+        cartDiscountTotal,
         cartCount,
+        promos,
+        addPromo,
+        updatePromo,
+        deletePromo,
+        togglePromoActive,
         addBooking,
         updateBookingStatus,
         deleteBooking,

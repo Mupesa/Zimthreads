@@ -46,7 +46,8 @@ export async function ensureDbInitialized() {
         ('blog_posts', '[]'::jsonb, NOW()),
         ('settings', '{}'::jsonb, NOW()),
         ('custom_customers', '[]'::jsonb, NOW()),
-        ('subscribers', '[]'::jsonb, NOW())
+        ('subscribers', '[]'::jsonb, NOW()),
+        ('promos', '[]'::jsonb, NOW())
       ON CONFLICT (key) DO NOTHING;
     `)
     isInitialized = true
@@ -181,6 +182,7 @@ export default async function handler(req: any, res: any) {
         inquiries: [],
         subscribers: [],
         custom_customers: [],
+        promos: [],
       }
       for (const row of rows) {
         storeData[row.key] = row.data
@@ -298,6 +300,46 @@ export default async function handler(req: any, res: any) {
             return res.status(200).json({ success: true, record: existingArray[existingIndex], isExisting: true })
           }
         } else if (entity === "bookings") {
+          // Verify/apply active service promo server-side
+          const promoRows = await executeSql(
+            "SELECT key, data FROM public.zimthreads_store WHERE key IN ('promos', 'services');",
+          )
+          const promosRow = promoRows.find((r: any) => r.key === "promos")
+          const servicesRow = promoRows.find((r: any) => r.key === "services")
+          const cloudPromos: any[] = Array.isArray(promosRow?.data) ? promosRow.data : []
+          const cloudServices: any[] = Array.isArray(servicesRow?.data) ? servicesRow.data : []
+          const matchedService = cloudServices.find((s: any) => s && s.id === String(record.serviceId).trim())
+          const baseNumeric =
+            matchedService && typeof matchedService.priceNumeric === "number"
+              ? matchedService.priceNumeric
+              : typeof record.originalPriceNumeric === "number"
+                ? record.originalPriceNumeric
+                : typeof record.priceNumeric === "number"
+                  ? record.priceNumeric
+                  : 300
+
+          const activeServicePromos = cloudPromos.filter((p: any) => {
+            if (!p || !p.active) return false
+            const endsMs = new Date(p.endsAt).getTime()
+            if (Number.isNaN(endsMs) || endsMs <= now.getTime()) return false
+            if (p.startsAt && new Date(p.startsAt).getTime() > now.getTime()) return false
+            return p.scope === "all" || (Array.isArray(p.targetServiceIds) && p.targetServiceIds.includes(String(record.serviceId).trim()))
+          })
+
+          let bestDiscount = 0
+          let appliedPromo: any = null
+          for (const p of activeServicePromos) {
+            const raw = p.discountType === "percentage"
+              ? Math.round((baseNumeric * Math.min(95, Math.max(0, Number(p.discountValue) || 0))) / 100)
+              : Math.round(Number(p.discountValue) || 0)
+            const clamped = Math.min(baseNumeric, Math.max(0, raw))
+            if (clamped > bestDiscount) {
+              bestDiscount = clamped
+              appliedPromo = p
+            }
+          }
+
+          const finalNumeric = Math.max(0, baseNumeric - bestDiscount)
           preparedRecord = {
             ...record,
             id: record.id || `BK-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -305,10 +347,17 @@ export default async function handler(req: any, res: any) {
             email: String(record.email).trim().toLowerCase(),
             phone: String(record.phone).trim(),
             serviceId: String(record.serviceId).trim(),
-            serviceName: record.serviceName || record.serviceId,
-            price: record.price || "Rs 300",
-            priceNumeric:
-              typeof record.priceNumeric === "number" ? record.priceNumeric : 300,
+            serviceName: record.serviceName || matchedService?.title || record.serviceId,
+            price: `Rs ${finalNumeric}`,
+            priceNumeric: finalNumeric,
+            ...(bestDiscount > 0 && appliedPromo
+              ? {
+                  originalPriceNumeric: baseNumeric,
+                  discountAmount: bestDiscount,
+                  promoId: appliedPromo.id,
+                  promoName: appliedPromo.title,
+                }
+              : {}),
             date: record.date || now.toISOString().split("T")[0],
             time: record.time || "09:00",
             notes: record.notes || "",
@@ -316,18 +365,83 @@ export default async function handler(req: any, res: any) {
             createdAt: record.createdAt || now.toISOString(),
           }
         } else if (entity === "orders") {
+          // Verify/apply active product promos server-side
+          const storeRows = await executeSql(
+            "SELECT key, data FROM public.zimthreads_store WHERE key IN ('promos', 'settings');",
+          )
+          const promosRow = storeRows.find((r: any) => r.key === "promos")
+          const settingsRow = storeRows.find((r: any) => r.key === "settings")
+          const cloudPromos: any[] = Array.isArray(promosRow?.data) ? promosRow.data : []
+          const cloudSettings: any = settingsRow?.data && typeof settingsRow.data === "object" ? settingsRow.data : {}
+
+          const activePromos = cloudPromos.filter((p: any) => {
+            if (!p || !p.active) return false
+            const endsMs = new Date(p.endsAt).getTime()
+            if (Number.isNaN(endsMs) || endsMs <= now.getTime()) return false
+            if (p.startsAt && new Date(p.startsAt).getTime() > now.getTime()) return false
+            return true
+          })
+
+          let originalSubtotal = 0
+          let discountedSubtotal = 0
+          const promoNames = new Set<string>()
+
+          const verifiedItems = (record.items || []).map((item: any) => {
+            const unitOriginal = Math.max(0, Number(item.originalPrice ?? item.price) || 0)
+            const qty = Math.max(1, Number(item.quantity) || 1)
+            originalSubtotal += unitOriginal * qty
+
+            let bestDiscount = 0
+            let appliedPromo: any = null
+            for (const p of activePromos) {
+              const applies = p.scope === "all" || (Array.isArray(p.targetProductIds) && p.targetProductIds.includes(item.productId))
+              if (!applies) continue
+              const raw = p.discountType === "percentage"
+                ? Math.round((unitOriginal * Math.min(95, Math.max(0, Number(p.discountValue) || 0))) / 100)
+                : Math.round(Number(p.discountValue) || 0)
+              const clamped = Math.min(unitOriginal, Math.max(0, raw))
+              if (clamped > bestDiscount) {
+                bestDiscount = clamped
+                appliedPromo = p
+              }
+            }
+
+            const unitFinal = Math.max(0, unitOriginal - bestDiscount)
+            discountedSubtotal += unitFinal * qty
+            if (appliedPromo) promoNames.add(appliedPromo.title)
+
+            return {
+              ...item,
+              price: unitFinal,
+            }
+          })
+
+          const deliveryFee =
+            typeof cloudSettings.deliveryFee === "number" ? cloudSettings.deliveryFee : 150
+          const freeThreshold =
+            typeof cloudSettings.freeDeliveryThreshold === "number" ? cloudSettings.freeDeliveryThreshold : 2000
+          const finalDelivery = discountedSubtotal >= freeThreshold ? 0 : deliveryFee
+          const verifiedTotal = discountedSubtotal + finalDelivery
+          const totalDiscount = Math.max(0, originalSubtotal - discountedSubtotal)
+
           preparedRecord = {
             ...record,
             id: record.id || `ORD-${Math.floor(100 + Math.random() * 900)}`,
             customer: String(record.customer).trim(),
             email: String(record.email).trim().toLowerCase(),
             phone: String(record.phone).trim(),
-            items: record.items,
+            items: verifiedItems,
             address: record.address || "",
             city: record.city || "Mauritius",
             paymentMethod: record.paymentMethod || "Juice by MCB",
-            totalAmount:
-              typeof record.totalAmount === "number" ? record.totalAmount : 0,
+            totalAmount: verifiedTotal,
+            ...(totalDiscount > 0
+              ? {
+                  originalAmount: originalSubtotal + (originalSubtotal >= freeThreshold ? 0 : deliveryFee),
+                  discountAmount: totalDiscount,
+                  promoName: Array.from(promoNames).join(", "),
+                }
+              : {}),
             status: record.status || "Processing",
             date:
               record.date ||

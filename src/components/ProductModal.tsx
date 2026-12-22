@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from "react"
 import { Product } from "@/store/seedData"
 import { useStore } from "@/store/StoreContext"
+import { getProductDiscount, formatPromoBadge } from "@/lib/promos"
 import { CloseIcon } from "@/components/Icons"
 
 interface ProductModalProps {
@@ -9,7 +10,7 @@ interface ProductModalProps {
 }
 
 export default function ProductModal({ product, onClose }: ProductModalProps) {
-  const { addToCart } = useStore()
+  const { addToCart, promos } = useStore()
   const [selectedSize, setSelectedSize] = useState<string>("")
   const [selectedPriceOptionId, setSelectedPriceOptionId] = useState<string>("")
   const [quantity, setQuantity] = useState<number>(1)
@@ -294,10 +295,33 @@ export default function ProductModal({ product, onClose }: ProductModalProps) {
             )}
 
             {/* Price */}
-            <div className="flex items-baseline gap-2 mb-4 flex-wrap">
-              <p className="font-display text-2xl font-bold text-[#4a5c2d]">
-                Rs {unitPrice}
-              </p>
+            <div className="flex items-baseline gap-2.5 mb-4 flex-wrap">
+              {(() => {
+                const { finalPrice, discountAmount, appliedPromo } =
+                  getProductDiscount(product.id, unitPrice, promos)
+                if (discountAmount > 0 && appliedPromo) {
+                  return (
+                    <>
+                      <p className="font-display text-2xl font-extrabold text-[#4a5c2d]">
+                        <span className="sr-only">Discounted price: </span>
+                        Rs {finalPrice}
+                      </p>
+                      <span className="font-mono text-sm text-[#9ca3af] line-through">
+                        <span className="sr-only">Original price: </span>
+                        Rs {unitPrice}
+                      </span>
+                      <span className="bg-[#86a84e] text-[#0a0c0b] text-[10px] font-black uppercase px-2 py-0.5 tracking-wider">
+                        {formatPromoBadge(appliedPromo)}
+                      </span>
+                    </>
+                  )
+                }
+                return (
+                  <p className="font-display text-2xl font-bold text-[#4a5c2d]">
+                    Rs {unitPrice}
+                  </p>
+                )
+              })()}
               {isCustomActive && (
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5">
                   ✨ Includes Custom Name (+Rs {customPrice})

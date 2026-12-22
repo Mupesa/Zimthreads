@@ -80,6 +80,24 @@ export interface BlogPost {
   author: string
 }
 
+export interface DiscountPromo {
+  id: string
+  title: string
+  badgeLabel?: string
+  bannerHeadline?: string
+  bannerSubtext?: string
+  discountType: "percentage" | "fixed"
+  discountValue: number
+  scope: "all" | "specific"
+  targetProductIds: string[]
+  targetServiceIds: string[]
+  startsAt?: string
+  endsAt: string
+  active: boolean
+  createdAt: string
+  updatedAt?: string
+}
+
 export interface BookingItem {
   id: string
   customer: string
@@ -89,6 +107,10 @@ export interface BookingItem {
   serviceName: string
   price: string
   priceNumeric: number
+  originalPriceNumeric?: number
+  discountAmount?: number
+  promoId?: string
+  promoName?: string
   date: string
   time: string
   notes?: string
@@ -117,6 +139,9 @@ export interface OrderItem {
   items: CartItem[]
   itemSummary: string
   totalAmount: number
+  originalAmount?: number
+  discountAmount?: number
+  promoName?: string
   paymentMethod: "Juice by MCB" | "Bank Transfer" | "Card / Online" | "Cash on Drop-off" | "EcoCash" | "ZIPIT" | "Swipe / Card" | "Cash on Delivery"
   status: "Processing" | "Shipped" | "Delivered" | "Cancelled"
   date: string

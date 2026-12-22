@@ -1,5 +1,7 @@
 import { Link, useRouter } from "@/router"
 import { useStore } from "@/store/StoreContext"
+import PromoDropBanner from "@/components/PromoDropBanner"
+import { getServiceDiscount, formatPromoBadge } from "@/lib/promos"
 import {
   ClockIcon,
   CheckIcon,
@@ -9,7 +11,7 @@ import {
 } from "@/components/Icons"
 
 export default function Services() {
-  const { services, setPrefilledServiceId } = useStore()
+  const { services, setPrefilledServiceId, promos } = useStore()
   const { navigate } = useRouter()
 
   const handleBookService = (serviceId: string) => {
@@ -35,6 +37,8 @@ export default function Services() {
           treatment and full shoe restorations across Mauritius.
         </p>
       </div>
+
+      <PromoDropBanner variant="hero" context="services" />
 
       {/* Primary Service Tiers */}
       <div className="space-y-12 mb-20">
@@ -76,9 +80,32 @@ export default function Services() {
               <h2 className="font-display text-[clamp(2rem,4vw,3rem)] font-extrabold uppercase text-[#1a1a1a] mb-1">
                 {s.title}
               </h2>
-              <p className="font-display text-2xl font-bold text-[#4a5c2d] mb-2">
-                {s.price}
-              </p>
+              {(() => {
+                const { finalPrice, discountAmount, appliedPromo } =
+                  getServiceDiscount(s.id, s.priceNumeric, promos)
+                if (discountAmount > 0 && appliedPromo) {
+                  return (
+                    <div className="flex items-baseline gap-2.5 mb-2 flex-wrap">
+                      <p className="font-display text-2xl font-extrabold text-[#4a5c2d]">
+                        <span className="sr-only">Discounted price: </span>
+                        Rs {finalPrice}
+                      </p>
+                      <span className="text-sm font-mono text-[#9ca3af] line-through">
+                        <span className="sr-only">Original price: </span>
+                        {s.price}
+                      </span>
+                      <span className="bg-[#86a84e] text-[#0a0c0b] text-[9px] font-black uppercase px-2 py-0.5 tracking-widest">
+                        {formatPromoBadge(appliedPromo)}
+                      </span>
+                    </div>
+                  )
+                }
+                return (
+                  <p className="font-display text-2xl font-bold text-[#4a5c2d] mb-2">
+                    {s.price}
+                  </p>
+                )
+              })()}
               {s.tagline && (
                 <p className="text-xs font-bold uppercase tracking-wider text-[#1a1a1a] mb-5">
                   "{s.tagline}"
@@ -132,9 +159,30 @@ export default function Services() {
                   {deal.tagline}
                 </p>
                 <div className="mb-6">
-                  <span className="font-display text-4xl font-extrabold text-white">
-                    {deal.price}
-                  </span>
+                  {(() => {
+                    const { finalPrice, discountAmount, appliedPromo } =
+                      getServiceDiscount(deal.id, deal.priceNumeric, promos)
+                    if (discountAmount > 0 && appliedPromo) {
+                      return (
+                        <div className="flex items-baseline gap-3 flex-wrap">
+                          <span className="font-display text-4xl font-extrabold text-[#86a84e]">
+                            Rs {finalPrice}
+                          </span>
+                          <span className="font-mono text-base text-[#9ca3af] line-through">
+                            {deal.price}
+                          </span>
+                          <span className="bg-[#86a84e] text-[#0a0c0b] text-[9px] font-black uppercase px-2 py-0.5 tracking-wider">
+                            {formatPromoBadge(appliedPromo)}
+                          </span>
+                        </div>
+                      )
+                    }
+                    return (
+                      <span className="font-display text-4xl font-extrabold text-white">
+                        {deal.price}
+                      </span>
+                    )
+                  })()}
                 </div>
               </div>
               <button

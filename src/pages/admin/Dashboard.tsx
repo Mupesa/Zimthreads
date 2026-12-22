@@ -47,8 +47,9 @@ import {
   testCloudinaryConnection,
 } from "@/lib/cloudinary"
 import { getWhatsAppUrl } from "@/lib/whatsapp"
+import PromosSection from "@/components/admin/PromosSection"
 
-type Section = "dashboard" | "bookings" | "orders" | "services" | "products" | "blog" | "customers" | "leads" | "inquiries" | "settings" | "media"
+type Section = "dashboard" | "bookings" | "orders" | "services" | "products" | "promos" | "blog" | "customers" | "leads" | "inquiries" | "settings" | "media"
 
 export default function Dashboard() {
   const {
@@ -859,6 +860,7 @@ export default function Dashboard() {
     },
     { icon: BrushIcon, label: "Services", id: "services", count: null },
     { icon: BagIcon, label: "Products", id: "products", count: null },
+    { icon: SparklesIcon, label: "Discounts & Promos", id: "promos", count: null },
     { icon: SparklesIcon, label: "Media Studio", id: "media", count: null },
     { icon: ArticleIcon, label: "Blog Posts", id: "blog", count: null },
     { icon: UsersIcon, label: "Customers", id: "customers", count: null },
@@ -1300,7 +1302,7 @@ export default function Dashboard() {
             sidebarOpen ? "translate-x-0" : "-translate-x-full"
           } lg:translate-x-0`}
         >
-          <nav className="flex-1 py-4 space-y-1">
+          <nav className="flex-1 py-4 space-y-1 overflow-y-auto">
             {navItems.map((item) => (
               <button
                 key={item.id}
@@ -2863,6 +2865,8 @@ export default function Dashboard() {
             })()}
 
           {/* ===================== BLOG CMS SECTION ===================== */}
+          {active === "promos" && <PromosSection />}
+
           {active === "blog" && (
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

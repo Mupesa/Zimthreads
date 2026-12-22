@@ -7,6 +7,7 @@ import {
   getWhatsAppUrl,
   openWhatsApp,
 } from "@/lib/whatsapp"
+import { getServiceDiscount, formatPromoBadge } from "@/lib/promos"
 
 const timeSlots = [
   "09:00",
@@ -22,8 +23,13 @@ const steps = ["Service", "Details", "Date & Time", "Review", "Confirmed"]
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function Booking() {
-  const { services, addBooking, prefilledServiceId, setPrefilledServiceId } =
-    useStore()
+  const {
+    services,
+    addBooking,
+    prefilledServiceId,
+    setPrefilledServiceId,
+    promos,
+  } = useStore()
   const [step, setStep] = useState(0)
   const [selectedService, setSelectedService] = useState("")
   const [details, setDetails] = useState({
@@ -118,14 +124,28 @@ export default function Booking() {
     setSubmitError(null)
 
     try {
+      const baseNumeric = serviceObj.priceNumeric || 300
+      const { finalPrice, discountAmount, appliedPromo } = getServiceDiscount(
+        serviceObj.id,
+        baseNumeric,
+        promos,
+      )
       const bookingData = {
         customer: details.name.trim(),
         email: details.email.trim().toLowerCase(),
         phone: details.phone.trim(),
         serviceId: serviceObj.id,
         serviceName: serviceObj.title,
-        price: serviceObj.price,
-        priceNumeric: serviceObj.priceNumeric || 300,
+        price: `Rs ${finalPrice}`,
+        priceNumeric: finalPrice,
+        ...(discountAmount > 0 && appliedPromo
+          ? {
+              originalPriceNumeric: baseNumeric,
+              discountAmount,
+              promoId: appliedPromo.id,
+              promoName: appliedPromo.title,
+            }
+          : {}),
         date: selectedDate,
         time: selectedTime,
         notes: details.notes.trim(),
@@ -285,9 +305,30 @@ export default function Booking() {
                       )}
                     </div>
                     <div className="mt-4 pt-2 border-t border-[#f5f2ec] flex items-center justify-between">
-                      <p className="text-sm font-extrabold text-[#4a5c2d]">
-                        {s.price}
-                      </p>
+                      {(() => {
+                        const { finalPrice, discountAmount, appliedPromo } =
+                          getServiceDiscount(s.id, s.priceNumeric || 300, promos)
+                        if (discountAmount > 0 && appliedPromo) {
+                          return (
+                            <div className="flex items-baseline gap-1.5 flex-wrap">
+                              <span className="text-sm font-extrabold text-[#4a5c2d]">
+                                Rs {finalPrice}
+                              </span>
+                              <span className="text-[11px] font-mono text-[#9ca3af] line-through">
+                                {s.price}
+                              </span>
+                              <span className="bg-[#86a84e] text-[#0a0c0b] text-[8px] font-black uppercase px-1.5 py-0.5">
+                                {formatPromoBadge(appliedPromo)}
+                              </span>
+                            </div>
+                          )
+                        }
+                        return (
+                          <p className="text-sm font-extrabold text-[#4a5c2d]">
+                            {s.price}
+                          </p>
+                        )
+                      })()}
                       {s.turnaround && (
                         <span className="text-[9px] text-[#9ca3af] font-semibold uppercase">
                           {s.turnaround}

@@ -9,6 +9,8 @@ import {
 import ProductModal from "@/components/ProductModal"
 import ShopHero from "@/components/ShopHero"
 import FeaturedProductSpotlight from "@/components/FeaturedProductSpotlight"
+import PromoDropBanner from "@/components/PromoDropBanner"
+import { getProductDiscount, formatPromoBadge } from "@/lib/promos"
 
 const categories = [
   { id: "all", label: "All Products" },
@@ -19,7 +21,7 @@ const categories = [
 ]
 
 export default function Shop() {
-  const { products, addToCart, settings } = useStore()
+  const { products, addToCart, settings, promos } = useStore()
   const { navigate } = useRouter()
 
   const [activeCategory, setActiveCategory] = useState<string>("all")
@@ -252,7 +254,9 @@ export default function Shop() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+          <>
+            <PromoDropBanner variant="hero" context="products" />
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
             {/* ===================== THE PADDOCK ARCHIVE COLLECTION CARD ===================== */}
             {showCollectionCard && (
               <div
@@ -442,6 +446,27 @@ export default function Shop() {
                       </span>
                     )}
 
+                    {(() => {
+                      const base =
+                        p.priceOptions && p.priceOptions.length > 0
+                          ? Math.min(
+                              ...p.priceOptions
+                                .filter((opt) => opt.active)
+                                .map((opt) => opt.price),
+                            )
+                          : p.price
+                      const { discountAmount, appliedPromo } =
+                        getProductDiscount(p.id, base, promos)
+                      if (discountAmount > 0 && appliedPromo) {
+                        return (
+                          <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 bg-[#86a84e] text-[#0a0c0b] text-[9px] sm:text-[10px] font-black uppercase px-2 py-0.5 tracking-wider shadow-sm z-10">
+                            {formatPromoBadge(appliedPromo)}
+                          </span>
+                        )
+                      }
+                      return null
+                    })()}
+
                     {!p.isPresale &&
                       !p.isPreorder &&
                       p.stock <= 5 &&
@@ -496,18 +521,39 @@ export default function Shop() {
                       {p.priceOptions && p.priceOptions.length > 0 ? (
                         <div>
                           {p.priceOptions.some((opt) => opt.active) ? (
-                            <span className="font-display text-sm sm:text-lg font-bold text-[#1a1a1a]">
-                              Rs{" "}
-                              {Math.min(
+                            (() => {
+                              const minBase = Math.min(
                                 ...p.priceOptions
                                   .filter((opt) => opt.active)
                                   .map((opt) => opt.price),
-                              )}
-                              {p.priceOptions.filter((opt) => opt.active)
-                                .length > 1
-                                ? "+"
-                                : ""}
-                            </span>
+                              )
+                              const hasMultiple =
+                                p.priceOptions.filter((opt) => opt.active)
+                                  .length > 1
+                              const { finalPrice, discountAmount } =
+                                getProductDiscount(p.id, minBase, promos)
+                              if (discountAmount > 0) {
+                                return (
+                                  <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2">
+                                    <span className="font-display text-sm sm:text-lg font-extrabold text-[#4a5c2d]">
+                                      <span className="sr-only">Discounted price: </span>
+                                      Rs {finalPrice}
+                                      {hasMultiple ? "+" : ""}
+                                    </span>
+                                    <span className="font-mono text-[11px] sm:text-xs text-[#9ca3af] line-through">
+                                      <span className="sr-only">Original price: </span>
+                                      Rs {minBase}
+                                    </span>
+                                  </div>
+                                )
+                              }
+                              return (
+                                <span className="font-display text-sm sm:text-lg font-bold text-[#1a1a1a]">
+                                  Rs {minBase}
+                                  {hasMultiple ? "+" : ""}
+                                </span>
+                              )
+                            })()
                           ) : (
                             <span className="text-xs font-bold text-[#9ca3af] line-through">
                               UNAVAILABLE
@@ -515,9 +561,29 @@ export default function Shop() {
                           )}
                         </div>
                       ) : (
-                        <span className="font-display text-sm sm:text-lg font-bold text-[#1a1a1a]">
-                          Rs {p.price}
-                        </span>
+                        (() => {
+                          const { finalPrice, discountAmount } =
+                            getProductDiscount(p.id, p.price, promos)
+                          if (discountAmount > 0) {
+                            return (
+                              <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2">
+                                <span className="font-display text-sm sm:text-lg font-extrabold text-[#4a5c2d]">
+                                  <span className="sr-only">Discounted price: </span>
+                                  Rs {finalPrice}
+                                </span>
+                                <span className="font-mono text-[11px] sm:text-xs text-[#9ca3af] line-through">
+                                  <span className="sr-only">Original price: </span>
+                                  Rs {p.price}
+                                </span>
+                              </div>
+                            )
+                          }
+                          return (
+                            <span className="font-display text-sm sm:text-lg font-bold text-[#1a1a1a]">
+                              Rs {p.price}
+                            </span>
+                          )
+                        })()
                       )}
                     </div>
                     <button
@@ -545,6 +611,7 @@ export default function Shop() {
               </div>
             ))}
           </div>
+          </>
         )}
 
         {/* Quick View Modal */}

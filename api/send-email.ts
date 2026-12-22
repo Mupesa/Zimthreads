@@ -6,10 +6,28 @@ export interface ProductPitchItem {
   name: string
   category?: string
   price: number
+  originalPrice?: number
   img: string
   description?: string
   badge?: string
   sizes?: string[]
+}
+
+export interface PromoServiceEmailItem {
+  id: string
+  title: string
+  subtitle?: string
+  originalPrice: number
+  discountedPrice: number
+}
+
+export interface PromoEmailDetails {
+  title: string
+  badgeLabel: string
+  discountLabel: string
+  endsAtText: string
+  scopeText: string
+  services?: PromoServiceEmailItem[]
 }
 
 export interface SendEmailPayload {
@@ -20,6 +38,7 @@ export interface SendEmailPayload {
   headline?: string
   introMessage?: string
   products: ProductPitchItem[]
+  promo?: PromoEmailDetails
   ctaText?: string
   ctaUrl?: string
   previewOnly?: boolean
@@ -61,29 +80,51 @@ export function renderZimthreadsPlainTextEmail(params: {
   headline: string
   introMessage: string
   products: ProductPitchItem[]
+  promo?: PromoEmailDetails
   ctaText?: string
   ctaUrl?: string
 }): string {
-  const { recipientName, headline, introMessage, products, ctaText, ctaUrl } = params
+  const { recipientName, headline, introMessage, products, promo, ctaText, ctaUrl } = params
   const primaryUrl = ctaUrl || "https://zimthreads.online/shop"
 
   let text = `Z I M T H R E A D S\n`
   text += `COLLECTIVE & BESPOKE THREADS\n`
   text += `--------------------------------------------------\n\n`
+  if (promo) {
+    text += `[${promo.badgeLabel}] ${promo.title.toUpperCase()} (${promo.discountLabel})\n`
+    text += `Runs until: ${promo.endsAtText}\n`
+    text += `Applies to: ${promo.scopeText}\n\n`
+  }
   text += `${headline}\n\n`
   text += `Hi ${recipientName},\n\n`
   text += `${introMessage}\n\n`
-  text += `CURATED SELECTION FOR YOU:\n`
-  text += `--------------------------------------------------\n`
 
-  products.forEach((p, idx) => {
-    text += `\n${idx + 1}. ${p.name.toUpperCase()}\n`
-    if (p.category) text += `   Category: ${p.category}\n`
-    text += `   Price: Rs ${Number(p.price).toLocaleString()}\n`
-    if (p.sizes && p.sizes.length > 0) text += `   Available Sizes: ${p.sizes.join(", ")}\n`
-    if (p.description) text += `   Details: ${p.description}\n`
-    text += `   View item: ${primaryUrl}\n`
-  })
+  if (promo?.services && promo.services.length > 0) {
+    text += `DISCOUNTED SNEAKER CARE SERVICES:\n`
+    text += `--------------------------------------------------\n`
+    promo.services.forEach((s, idx) => {
+      text += `${idx + 1}. ${s.title}: Rs ${Number(s.discountedPrice).toLocaleString()} (was Rs ${Number(s.originalPrice).toLocaleString()})\n`
+    })
+    text += `\n`
+  }
+
+  if (products.length > 0) {
+    text += `CURATED SELECTION FOR YOU:\n`
+    text += `--------------------------------------------------\n`
+
+    products.forEach((p, idx) => {
+      text += `\n${idx + 1}. ${p.name.toUpperCase()}\n`
+      if (p.category) text += `   Category: ${p.category}\n`
+      if (p.originalPrice && p.originalPrice > p.price) {
+        text += `   Promo Price: Rs ${Number(p.price).toLocaleString()} (was Rs ${Number(p.originalPrice).toLocaleString()})\n`
+      } else {
+        text += `   Price: Rs ${Number(p.price).toLocaleString()}\n`
+      }
+      if (p.sizes && p.sizes.length > 0) text += `   Available Sizes: ${p.sizes.join(", ")}\n`
+      if (p.description) text += `   Details: ${p.description}\n`
+      text += `   View item: ${primaryUrl}\n`
+    })
+  }
 
   text += `\n--------------------------------------------------\n`
   text += `${ctaText || "Explore Full Collection"}: ${primaryUrl}\n\n`
@@ -104,12 +145,77 @@ export function renderZimthreadsProductShowcaseEmail(params: {
   headline: string
   introMessage: string
   products: ProductPitchItem[]
+  promo?: PromoEmailDetails
   ctaText?: string
   ctaUrl?: string
 }): string {
-  const { recipientName, headline, introMessage, products, ctaText, ctaUrl } = params
+  const { recipientName, headline, introMessage, products, promo, ctaText, ctaUrl } = params
   const primaryCta = ctaText || "Explore Full Collection"
   const primaryUrl = ctaUrl || "https://zimthreads.online/shop"
+
+  const promoBannerHtml = promo
+    ? `
+          <!-- PROMO DROP HERO BANNER -->
+          <tr>
+            <td style="background-color: #0a0c0b; padding: 20px 26px; border-bottom: 2px solid #86a84e;">
+              <table role="presentation" cellpadding="0" cellspacing="0" width="100%" border="0">
+                <tr>
+                  <td>
+                    <span style="display: inline-block; background-color: #86a84e; color: #0a0c0b; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 1.5px; padding: 4px 10px; border-radius: 2px;">
+                      ${promo.badgeLabel} &bull; ${promo.discountLabel}
+                    </span>
+                    <div style="margin-top: 10px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: #ffffff;">
+                      ${promo.title}
+                    </div>
+                    <div style="margin-top: 6px; font-size: 11px; font-family: monospace, sans-serif; color: #86a84e;">
+                      ENDS: ${promo.endsAtText} &bull; ${promo.scopeText}
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+    `
+    : ""
+
+  const promoServicesHtml =
+    promo?.services && promo.services.length > 0
+      ? `
+          <tr>
+            <td class="mobile-products-pad" style="padding: 0 26px 16px 26px;">
+              <div style="padding-top: 10px; padding-bottom: 8px; border-top: 1px solid #243048;">
+                <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: #86a84e; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
+                  SNEAKER CARE SERVICES ON PROMO
+                </span>
+              </div>
+              <table role="presentation" cellpadding="0" cellspacing="0" width="100%" border="0" style="background-color: #161e2e; border: 1px solid #243048; border-radius: 8px;">
+                ${promo.services
+                  .map(
+                    (s, idx) => `
+                  <tr>
+                    <td style="padding: 12px 14px; ${idx < promo.services!.length - 1 ? "border-bottom: 1px solid #243048;" : ""}">
+                      <table role="presentation" cellpadding="0" cellspacing="0" width="100%" border="0">
+                        <tr>
+                          <td align="left" valign="middle">
+                            <div style="font-size: 13px; font-weight: 700; color: #ffffff;">${s.title}</div>
+                            ${s.subtitle ? `<div style="font-size: 11px; color: #9ca3af; margin-top: 2px;">${s.subtitle}</div>` : ""}
+                          </td>
+                          <td align="right" valign="middle" style="white-space: nowrap;">
+                            <span style="font-size: 12px; color: #9ca3af; text-decoration: line-through; margin-right: 6px; font-family: monospace;">Rs ${Number(s.originalPrice).toLocaleString()}</span>
+                            <span style="font-size: 15px; font-weight: 800; color: #86a84e; font-family: monospace;">Rs ${Number(s.discountedPrice).toLocaleString()}</span>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                `,
+                  )
+                  .join("")}
+              </table>
+            </td>
+          </tr>
+      `
+      : ""
 
   // Product cards HTML with fluid table stacking
   const productCardsHtml = products
@@ -160,9 +266,19 @@ export function renderZimthreadsProductShowcaseEmail(params: {
                       <table role="presentation" cellpadding="0" cellspacing="0" width="100%" border="0" style="margin-top: 8px;">
                         <tr>
                           <td align="left" valign="middle" style="padding-right: 10px;">
+                            ${
+                              p.originalPrice && p.originalPrice > p.price
+                                ? `<span style="font-size: 12px; color: #9ca3af; text-decoration: line-through; font-family: monospace, -apple-system, sans-serif; margin-right: 6px;">Rs ${Number(p.originalPrice).toLocaleString()}</span>`
+                                : ""
+                            }
                             <span style="font-size: 16px; font-weight: 800; color: #86a84e; font-family: monospace, -apple-system, sans-serif; white-space: nowrap;">
                               Rs ${Number(p.price).toLocaleString()}
                             </span>
+                            ${
+                              p.badge
+                                ? `<span style="display: inline-block; margin-left: 6px; background-color: #86a84e; color: #0a0c0b; font-size: 9px; font-weight: 900; padding: 2px 5px; text-transform: uppercase;">${p.badge}</span>`
+                                : ""
+                            }
                           </td>
                           <td align="right" valign="middle">
                             <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn-table">
@@ -311,6 +427,8 @@ export function renderZimthreadsProductShowcaseEmail(params: {
             </td>
           </tr>
 
+          ${promoBannerHtml}
+
           <!-- PERSONAL GREETING & INTRO -->
           <tr>
             <td class="mobile-pad" style="padding: 26px 26px 18px 26px;">
@@ -326,12 +444,15 @@ export function renderZimthreadsProductShowcaseEmail(params: {
             </td>
           </tr>
 
+          ${
+            products.length > 0
+              ? `
           <!-- CURATED SELECTION HEADER -->
           <tr>
             <td class="mobile-products-pad" style="padding: 0 26px 4px 26px;">
               <div style="padding-top: 10px; padding-bottom: 8px; border-top: 1px solid #243048;">
                 <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: #86a84e; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
-                  CURATED PIECES FOR YOU
+                  ${promo ? "ELIGIBLE DROP ITEMS" : "CURATED PIECES FOR YOU"}
                 </span>
               </div>
             </td>
@@ -345,6 +466,11 @@ export function renderZimthreadsProductShowcaseEmail(params: {
               </table>
             </td>
           </tr>
+          `
+              : ""
+          }
+
+          ${promoServicesHtml}
 
           <!-- PRIMARY STORE CTA -->
           <tr>
@@ -453,6 +579,7 @@ export default async function handler(req: any, res: any) {
       headline,
       introMessage,
       products,
+      promo,
       ctaText,
       ctaUrl,
       previewOnly,
@@ -479,6 +606,7 @@ export default async function handler(req: any, res: any) {
         introMessage ||
         "We've curated this exclusive selection of handcrafted streetwear and archival pieces tailored to your style.",
       products: Array.isArray(products) ? products : [],
+      promo,
       ctaText: ctaText || "Explore Full Collection",
       ctaUrl: ctaUrl || "https://zimthreads.online/shop",
     })
@@ -491,6 +619,7 @@ export default async function handler(req: any, res: any) {
         introMessage ||
         "We've curated this exclusive selection of handcrafted streetwear and archival pieces tailored to your style.",
       products: Array.isArray(products) ? products : [],
+      promo,
       ctaText: ctaText || "Explore Full Collection",
       ctaUrl: ctaUrl || "https://zimthreads.online/shop",
     })

@@ -8,6 +8,8 @@ import {
   formatPromoValueLabel,
   calculateDiscountedPrice,
   formatCountdownCompact,
+  promoAppliesToProduct,
+  promoAppliesToService,
 } from "@/lib/promos"
 import {
   SparklesIcon,
@@ -16,6 +18,7 @@ import {
   SearchIcon,
   CloseIcon,
   CheckIcon,
+  MailIcon,
 } from "@/components/Icons"
 
 function toLocalDatetimeInputValue(iso?: string): string {
@@ -38,11 +41,14 @@ export default function PromosSection() {
     promos,
     products,
     services,
+    customers,
+    subscribers,
     isHydrating,
     addPromo,
     updatePromo,
     deletePromo,
     togglePromoActive,
+    showToast,
   } = useStore()
 
   const [now, setNow] = useState(() => new Date())
@@ -55,6 +61,20 @@ export default function PromosSection() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingPromoId, setEditingPromoId] = useState<string | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+
+  // Send Promo Email Modal State
+  const [emailPromo, setEmailPromo] = useState<DiscountPromo | null>(null)
+  const [recipientMode, setRecipientMode] = useState<
+    "custom" | "all_customers" | "vip_customers" | "subscribers"
+  >("custom")
+  const [customEmails, setCustomEmails] = useState("")
+  const [emailSubject, setEmailSubject] = useState("")
+  const [emailHeadline, setEmailHeadline] = useState("")
+  const [emailIntro, setEmailIntro] = useState("")
+  const [emailPreviewHtml, setEmailPreviewHtml] = useState<string | null>(null)
+  const [isPreviewLoading, setIsPreviewLoading] = useState(false)
+  const [isSendingEmail, setIsSendingEmail] = useState(false)
+  const [emailError, setEmailError] = useState<string | null>(null)
 
   // Modal Form State
   const [title, setTitle] = useState("")
@@ -133,6 +153,187 @@ export default function PromosSection() {
       return getPromoStatus(p, now) === statusFilter
     })
   }, [promos, statusFilter, now])
+
+  const openSendEmailModal = (promo: DiscountPromo) => {
+    const endsText = new Date(promo.endsAt).toLocaleString()
+    const valLabel = formatPromoValueLabel(promo)
+    setEmailPromo(promo)
+    setRecipientMode("custom")
+    setCustomEmails("")
+    setEmailSubject(`${promo.title} — ${valLabel} (Ends ${endsText})`)
+    setEmailHeadline(promo.bannerHeadline?.trim() || `${promo.title} — ${valLabel}`)
+    setEmailIntro(
+      promo.bannerSubtext?.trim() ||
+        `This drop wasn't happening without you. Unlock ${valLabel} on ${
+          promo.scope === "all"
+            ? "all Zimthreads apparel, accessories & sneaker care services"
+            : "our hand-picked drop selection"
+        } until ${endsText}. Shop online before the clock runs out.`,
+    )
+    setEmailPreviewHtml(null)
+    setEmailError(null)
+  }
+
+  const buildEmailPayloadForPromo = (promo: DiscountPromo) => {
+    const eligibleProducts = activeProducts
+      .filter((p) => promoAppliesToProduct(promo, p.id))
+      .slice(0, 8)
+      .map((p) => {
+        const calc = calculateDiscountedPrice(p.price, promo)
+        return {
+          id: p.id,
+          name: p.name,
+          category: p.category,
+          price: calc.finalPrice,
+          originalPrice: p.price,
+          img: p.img,
+          description: p.description,
+          badge: formatPromoBadge(promo),
+          sizes: p.sizes,
+        }
+      })
+
+    const eligibleServices = activeServices
+      .filter((s) => promoAppliesToService(promo, s.id))
+      .map((s) => {
+        const calc = calculateDiscountedPrice(s.priceNumeric, promo)
+        return {
+          id: s.id,
+          title: s.title,
+          subtitle: s.subtitle,
+          originalPrice: s.priceNumeric,
+          discountedPrice: calc.finalPrice,
+        }
+      })
+
+    const scopeText =
+      promo.scope === "all"
+        ? "All Items & Sneaker Care Services"
+        : `${eligibleProducts.length} Products · ${eligibleServices.length} Services`
+
+    return {
+      adminToken: "Zimthreads200",
+      subject: emailSubject.trim(),
+      headline: emailHeadline.trim(),
+      introMessage: emailIntro.trim(),
+      products: eligibleProducts,
+      promo: {
+        title: promo.title,
+        badgeLabel: formatPromoBadge(promo),
+        discountLabel: formatPromoValueLabel(promo),
+        endsAtText: new Date(promo.endsAt).toLocaleString(),
+        scopeText,
+        services: eligibleServices,
+      },
+      ctaText:
+        eligibleProducts.length === 0 && eligibleServices.length > 0
+          ? "Book Sneaker Care Now"
+          : "Shop The Drop Now",
+      ctaUrl:
+        eligibleProducts.length === 0 && eligibleServices.length > 0
+          ? "https://zimthreads.online/services"
+          : "https://zimthreads.online/shop",
+    }
+  }
+
+  const resolveRecipientEmails = (): string[] => {
+    if (recipientMode === "custom") {
+      return customEmails
+        .split(",")
+        .map((e) => e.trim())
+        .filter((e) => e.includes("@"))
+    }
+    if (recipientMode === "all_customers") {
+      return Array.from(
+        new Set(customers.map((c) => c.email).filter((e) => e && e.includes("@"))),
+      )
+    }
+    if (recipientMode === "vip_customers") {
+      return Array.from(
+        new Set(
+          customers
+            .filter((c) => c.status === "VIP")
+            .map((c) => c.email)
+            .filter((e) => e && e.includes("@")),
+        ),
+      )
+    }
+    return Array.from(
+      new Set(
+        (subscribers || []).map((s) => s.email).filter((e) => e && e.includes("@")),
+      ),
+    )
+  }
+
+  const handleLoadEmailPreview = async () => {
+    if (!emailPromo) return
+    setIsPreviewLoading(true)
+    setEmailError(null)
+    try {
+      const payload = {
+        ...buildEmailPayloadForPromo(emailPromo),
+        to: "preview@zimthreads.online",
+        recipientName: "VIP Member",
+        previewOnly: true,
+      }
+      const res = await fetch("/api/send-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.html) {
+        throw new Error(data.error || "Failed to generate preview.")
+      }
+      setEmailPreviewHtml(data.html)
+    } catch (err: any) {
+      setEmailError(err.message || "Could not load preview.")
+    } finally {
+      setIsPreviewLoading(false)
+    }
+  }
+
+  const handleSendPromoEmail = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!emailPromo || isSendingEmail) return
+    const recipients = resolveRecipientEmails()
+    if (recipients.length === 0) {
+      setEmailError("Please enter or select at least one valid email address.")
+      return
+    }
+    if (!emailSubject.trim()) {
+      setEmailError("Email subject is required.")
+      return
+    }
+
+    setIsSendingEmail(true)
+    setEmailError(null)
+    try {
+      const payload = {
+        ...buildEmailPayloadForPromo(emailPromo),
+        to: recipients.length === 1 ? recipients[0] : recipients,
+        recipientName: recipientMode === "custom" && recipients.length === 1 ? "Valued Client" : "Zimthreads Collective",
+      }
+      const res = await fetch("/api/send-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to send promotional email.")
+      }
+      showToast(
+        "Promo Email Sent!",
+        `Dispatched "${emailPromo.title}" to ${recipients.length} recipient(s).`,
+      )
+      setEmailPromo(null)
+    } catch (err: any) {
+      setEmailError(err.message || "Failed to send promotional email.")
+    } finally {
+      setIsSendingEmail(false)
+    }
+  }
 
   const openNewModal = () => {
     setEditingPromoId(null)
@@ -505,6 +706,15 @@ export default function PromosSection() {
 
                   <button
                     type="button"
+                    onClick={() => openSendEmailModal(promo)}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#86a84e] hover:text-black hover:bg-[#86a84e] border border-[#86a84e]/60 px-3 py-1.5 transition-colors"
+                  >
+                    <MailIcon className="w-3.5 h-3.5" />
+                    Send Email
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => openEditModal(promo)}
                     className="text-xs font-semibold text-[#d1d5db] hover:text-white border border-[#374151] hover:border-[#86a84e] px-3 py-1.5 transition-colors"
                   >
@@ -545,6 +755,184 @@ export default function PromosSection() {
               </div>
             )
           })}
+        </div>
+      )}
+
+      {/* Send Promo Email Modal */}
+      {emailPromo && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#1f2937] border border-[#374151] w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 animate-scale-up">
+            <div className="flex items-center justify-between border-b border-[#374151] pb-4 mb-5">
+              <div>
+                <h2 className="font-display text-2xl font-extrabold uppercase tracking-wider text-white">
+                  Send Promo Email
+                </h2>
+                <p className="text-xs text-[#86a84e] font-semibold mt-0.5">
+                  {emailPromo.title} ({formatPromoValueLabel(emailPromo)})
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close email modal"
+                onClick={() => setEmailPromo(null)}
+                className="text-[#9ca3af] hover:text-white p-1"
+              >
+                <CloseIcon className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 mb-5">
+              <button
+                type="button"
+                onClick={() => setEmailPreviewHtml(null)}
+                className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider border ${
+                  !emailPreviewHtml
+                    ? "bg-[#4a5c2d] border-[#86a84e] text-white"
+                    : "bg-[#111827] border-[#374151] text-[#9ca3af]"
+                }`}
+              >
+                Compose
+              </button>
+              <button
+                type="button"
+                onClick={handleLoadEmailPreview}
+                disabled={isPreviewLoading}
+                className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider border ${
+                  emailPreviewHtml
+                    ? "bg-[#4a5c2d] border-[#86a84e] text-white"
+                    : "bg-[#111827] border-[#374151] text-[#9ca3af] hover:text-white"
+                }`}
+              >
+                {isPreviewLoading ? "Rendering..." : "Preview HTML Email"}
+              </button>
+            </div>
+
+            {emailError && (
+              <div className="mb-4 p-3 bg-red-950/70 border border-red-700 text-xs text-red-200">
+                {emailError}
+              </div>
+            )}
+
+            {emailPreviewHtml ? (
+              <div className="space-y-4">
+                <iframe
+                  title="Promo Email Preview"
+                  srcDoc={emailPreviewHtml}
+                  className="w-full h-[460px] border border-[#374151] bg-[#0b0f17]"
+                />
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setEmailPreviewHtml(null)}
+                    className="px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#9ca3af] hover:text-white border border-[#374151]"
+                  >
+                    Back to Edit
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSendPromoEmail} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#d1d5db] mb-1.5">
+                    Recipients
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
+                    {[
+                      { id: "custom", label: "Custom Email" },
+                      {
+                        id: "all_customers",
+                        label: `Customers (${customers.length})`,
+                      },
+                      {
+                        id: "vip_customers",
+                        label: `VIPs (${customers.filter((c) => c.status === "VIP").length})`,
+                      },
+                      {
+                        id: "subscribers",
+                        label: `Subscribers (${subscribers?.length || 0})`,
+                      },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setRecipientMode(opt.id as any)}
+                        className={`py-2 px-2 text-[11px] font-bold uppercase tracking-wider border text-center ${
+                          recipientMode === opt.id
+                            ? "bg-[#4a5c2d]/30 border-[#86a84e] text-[#86a84e]"
+                            : "bg-[#111827] border-[#374151] text-[#9ca3af]"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  {recipientMode === "custom" && (
+                    <input
+                      type="text"
+                      value={customEmails}
+                      onChange={(e) => setCustomEmails(e.target.value)}
+                      placeholder="e.g. anesumupesa@gmail.com (comma-separated for multiple)"
+                      className="w-full bg-[#111827] border border-[#374151] px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#86a84e]"
+                    />
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#d1d5db] mb-1.5">
+                    Subject Line *
+                  </label>
+                  <input
+                    type="text"
+                    value={emailSubject}
+                    onChange={(e) => setEmailSubject(e.target.value)}
+                    className="w-full bg-[#111827] border border-[#374151] px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#86a84e]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#d1d5db] mb-1.5">
+                    Email Headline
+                  </label>
+                  <input
+                    type="text"
+                    value={emailHeadline}
+                    onChange={(e) => setEmailHeadline(e.target.value)}
+                    className="w-full bg-[#111827] border border-[#374151] px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#86a84e]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#d1d5db] mb-1.5">
+                    Message Body
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={emailIntro}
+                    onChange={(e) => setEmailIntro(e.target.value)}
+                    className="w-full bg-[#111827] border border-[#374151] px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#86a84e]"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-3 border-t border-[#374151] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setEmailPromo(null)}
+                    className="px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#9ca3af] hover:text-white border border-[#374151]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSendingEmail}
+                    className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#4a5c2d] hover:bg-[#5a7038] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-widest transition-colors"
+                  >
+                    <MailIcon className="w-4 h-4" />
+                    {isSendingEmail ? "Sending..." : "Send Promo Email"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
       )}
 
